@@ -1,0 +1,1889 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>mimi</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <style>
+    :root {
+      --desk: #F7F7F5;
+      --paper: #FFFFFF;
+      --lcd-bg: #F4F5F0;
+      --lcd-rain: #EAECEB;
+      --ink: #141414;
+      --ink-soft: #666666;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      height: 100%;
+      background-color: var(--desk);
+      background-image: radial-gradient(rgba(20, 20, 20, 0.08) 0.8px, transparent 0.8px);
+      background-size: 16px 16px;
+      color: var(--ink);
+      font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Inter", system-ui, -apple-system, sans-serif;
+    }
+
+    .font-mono-lcd {
+      font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .pixel-art {
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+    }
+
+    /* Pure fluid mobile-first container (no fixed aspect ratio) */
+    .phone-shell {
+      background: var(--paper);
+      border-color: var(--ink);
+    }
+
+    @media (min-width: 640px) {
+      .phone-shell {
+        border-left: 2px solid var(--ink);
+        border-right: 2px solid var(--ink);
+      }
+    }
+
+    /* Flat 1-Bit Monochrome Dot-Matrix LCD (Fluid height, no fixed ratio) */
+    .tama-lcd {
+      position: relative;
+      overflow: hidden;
+      background-color: var(--lcd-bg);
+      background-image: radial-gradient(rgba(20, 20, 20, 0.08) 0.75px, transparent 0.75px);
+      background-size: 4px 4px;
+      border: 2px solid var(--ink);
+      border-radius: 16px;
+      color: var(--ink);
+      transition: background-color 0.35s ease;
+    }
+
+    .tama-lcd.is-raining {
+      background-color: var(--lcd-rain);
+    }
+
+    /* Editable Task Input inside LCD */
+    .lcd-task-input {
+      background: rgba(255, 255, 255, 0.65);
+      border: 1.5px solid rgba(20, 20, 20, 0.28);
+      border-radius: 8px;
+      color: var(--ink);
+      outline: none;
+      transition: border-color 0.15s ease, background-color 0.15s ease;
+    }
+
+    .lcd-task-input::placeholder {
+      color: rgba(20, 20, 20, 0.42);
+    }
+
+    .lcd-task-input:focus {
+      background: #FFFFFF;
+      border-color: var(--ink);
+    }
+
+    /* Flat Tactile Monochrome Buttons */
+    .tama-hw-btn {
+      position: relative;
+      border: 2px solid var(--ink);
+      border-radius: 999px;
+      box-shadow: 2px 3px 0 var(--ink);
+      transition: transform 0.07s ease, box-shadow 0.07s ease, background-color 0.15s ease, color 0.15s ease;
+      cursor: pointer;
+      user-select: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .tama-hw-btn:hover {
+      transform: translate(-0.5px, -0.5px);
+      box-shadow: 2.5px 3.5px 0 var(--ink);
+    }
+
+    .tama-hw-btn:active {
+      transform: translate(2px, 2px);
+      box-shadow: 0 0 0 var(--ink);
+    }
+
+    /* Monochrome Pixel Speech Bubble */
+    .lcd-speech {
+      position: relative;
+      background: #FFFFFF;
+      border: 1.5px solid var(--ink);
+      border-radius: 8px;
+      box-shadow: 2px 2px 0 rgba(20, 20, 20, 0.16);
+    }
+
+    .lcd-speech::after {
+      content: "";
+      position: absolute;
+      bottom: -5.5px;
+      left: 50%;
+      transform: translateX(-50%) rotate(45deg);
+      width: 9px;
+      height: 9px;
+      background: #FFFFFF;
+      border-right: 1.5px solid var(--ink);
+      border-bottom: 1.5px solid var(--ink);
+    }
+
+    .bubble-pop {
+      animation: bubblePop 0.2s steps(4, end);
+    }
+
+    @keyframes bubblePop {
+      0% { transform: scale(0.92) translateY(3px); opacity: 0.6; }
+      100% { transform: scale(1) translateY(0); opacity: 1; }
+    }
+
+    /* Quick Message Pop-up Sheet inside LCD */
+    .msg-sheet {
+      background: #FFFFFF;
+      border: 2px solid var(--ink);
+      border-radius: 12px;
+      box-shadow: 3px 3px 0 var(--ink);
+    }
+
+    /* Top bar controls */
+    .top-btn {
+      border: 1.5px solid transparent;
+      border-radius: 999px;
+      color: var(--ink-soft);
+      cursor: pointer;
+      transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease;
+      user-select: none;
+    }
+
+    .top-btn:hover {
+      color: var(--ink);
+      background-color: rgba(20, 20, 20, 0.06);
+    }
+
+    .top-btn.is-active {
+      color: var(--ink);
+      background-color: #FFFFFF;
+      border-color: var(--ink);
+    }
+
+    /* Clean solid underline input */
+    .line-input {
+      background: transparent;
+      border: none;
+      border-bottom: 1.5px solid rgba(20, 20, 20, 0.25);
+      outline: none;
+      transition: border-color 0.15s ease;
+    }
+
+    .line-input:focus {
+      border-bottom-color: var(--ink);
+    }
+
+    /* Archive dialogue bubbles */
+    .bubble-user {
+      background: #141414;
+      color: #FFFFFF;
+      border-radius: 12px 12px 3px 12px;
+    }
+
+    .bubble-mimi {
+      background: #F4F5F0;
+      border: 1.5px solid rgba(20, 20, 20, 0.25);
+      color: var(--ink);
+      border-radius: 12px 12px 12px 3px;
+    }
+
+    /* Step animations for pixel cat */
+    @keyframes catPoke {
+      0% { transform: translateY(0) scale(1, 1); }
+      30% { transform: translateY(3px) scale(1.12, 0.88); }
+      65% { transform: translateY(-7px) scale(0.95, 1.06); }
+      100% { transform: translateY(0) scale(1, 1); }
+    }
+    @keyframes catShake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-8px); }
+      40% { transform: translateX(8px); }
+      60% { transform: translateX(-6px); }
+      80% { transform: translateX(6px); }
+    }
+    @keyframes catPet {
+      0%, 100% { transform: translateY(0) scale(1.04, 0.96); }
+      50% { transform: translateY(2px) scale(1.07, 0.93); }
+    }
+
+    .cat-poke { animation: catPoke 0.36s steps(4, end); }
+    .cat-shake { animation: catShake 0.48s steps(6, end); }
+    .cat-pet { animation: catPet 0.5s steps(2, end) infinite; }
+
+    @keyframes floatUpFade {
+      0% { transform: translate(-50%, 0); opacity: 0; }
+      20% { opacity: 1; transform: translate(-50%, -8px); }
+      100% { transform: translate(-50%, -40px); opacity: 0; }
+    }
+
+    .float-particle {
+      position: absolute;
+      pointer-events: none;
+      font-weight: 700;
+      animation: floatUpFade 1s steps(8, end) forwards;
+      z-index: 30;
+    }
+
+    .soft-scroll::-webkit-scrollbar { width: 4px; }
+    .soft-scroll::-webkit-scrollbar-thumb {
+      background: rgba(20, 20, 20, 0.2);
+      border-radius: 999px;
+    }
+    .soft-scroll::-webkit-scrollbar-track { background: transparent; }
+
+    .toast-enter { animation: toastSlide 0.2s ease-out; }
+    @keyframes toastSlide {
+      from { transform: translateY(10px); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-[#141414] selection:text-white flex items-stretch justify-center min-h-[100dvh]">
+
+  <!-- Entire App inside a Fluid Mobile-First Monochrome Layout -->
+  <div class="phone-shell w-full sm:max-w-[440px] min-h-[100dvh] flex flex-col px-4 pt-3.5 pb-5 relative">
+
+    <!-- Compact Top Bar -->
+    <header class="flex items-center justify-between gap-2 pb-3 shrink-0">
+      <button id="btn-brand-home" type="button" class="text-lg font-bold tracking-tight text-[#141414] bg-transparent border-0 p-0 cursor-pointer">
+        mimi
+      </button>
+
+      <div class="flex items-center gap-1">
+        <button id="btn-open-archive" type="button" class="top-btn px-2.5 py-1 text-xs font-semibold">
+          杂念
+        </button>
+        <button id="btn-open-records" type="button" class="top-btn px-2.5 py-1 text-xs font-semibold">
+          记录
+        </button>
+
+        <span class="h-3.5 w-px bg-[#141414]/15 mx-0.5" aria-hidden="true"></span>
+
+        <button id="btn-rain-toggle" type="button" class="top-btn p-1.5" title="开关雨声" aria-label="开关雨声">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 3.5C12 3.5 6 10.5 6 14.5a6 6 0 0 0 12 0c0-4-6-11-6-11z"/>
+          </svg>
+        </button>
+
+        <button id="btn-voice-toggle" type="button" class="top-btn is-active p-1.5" title="开关声音" aria-label="开关声音">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+            <path id="voice-wave-1" d="M15.5 8.5a5 5 0 0 1 0 7"/>
+            <path id="voice-wave-2" d="M18.5 5.5a9 9 0 0 1 0 13"/>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- =======================================================
+         VIEW 1: MAIN PHONE SCREEN (Fluid LCD + 3 Physical Buttons)
+         ======================================================= -->
+    <main id="view-main" class="flex-1 flex flex-col min-h-0">
+      <!-- Fluid Monochrome LCD Screen (adapts freely to phone screen) -->
+      <div id="mimi-stage" class="tama-lcd flex-1 flex flex-col justify-between px-4 pt-3 pb-3.5 select-none min-h-0">
+        <canvas id="rain-canvas" class="absolute inset-0 w-full h-full pointer-events-none z-0"></canvas>
+
+        <!-- LCD Top Bar (LV + EXP + Today) -->
+        <div class="relative z-10 flex items-center justify-between gap-2 pb-2 border-b border-dashed border-[#141414]/25 text-[11px] font-mono-lcd shrink-0">
+          <div class="flex items-center gap-2">
+            <span id="mimi-level-badge" class="font-bold">LV.1</span>
+            <div class="w-16 h-2 border border-[#141414] p-[1px] bg-white/40">
+              <div id="mimi-xp-bar" class="h-full bg-[#141414] transition-all duration-300" style="width: 0%;"></div>
+            </div>
+            <span id="mimi-xp-text" class="text-[10px] opacity-70">0/100</span>
+          </div>
+          <div class="opacity-80">
+            今日 <span id="today-mins-pill" class="font-bold">0</span>分
+          </div>
+        </div>
+
+        <!-- Center: Speech Bubble + Low-Pixel Cat -->
+        <div class="relative z-10 flex-1 flex flex-col items-center justify-center min-h-[170px] py-2">
+          <!-- Speech Bubble (also shows direct reply to sent messages!) -->
+          <div class="w-full flex justify-center mb-2 min-h-[42px] items-end">
+            <div id="speech-bubble" class="lcd-speech px-3.5 py-1.5 text-xs leading-relaxed text-center max-w-[94%]">
+              <span id="speech-text">喵呜，我是 mimi，戳戳或摸摸我试试。</span>
+            </div>
+          </div>
+
+          <!-- 22x20 Pixel Cat -->
+          <div id="mimi-hitbox" class="cursor-grab active:cursor-grabbing touch-none flex items-center justify-center">
+            <canvas id="cat-canvas" width="22" height="20" class="pixel-art w-[132px] h-[120px] sm:w-[143px] sm:h-[130px]"></canvas>
+          </div>
+        </div>
+
+        <!-- Bottom of LCD: Focus Timer + Current Task -->
+        <div class="relative z-10 pt-2.5 border-t border-dashed border-[#141414]/25 flex flex-col items-center gap-1.5 shrink-0">
+          <!-- Mode Switch + Fixed-height Preset Slot -->
+          <div class="flex flex-col items-center gap-1 text-[11px] font-mono-lcd">
+            <div class="inline-flex items-center p-0.5 rounded bg-[#141414]/10">
+              <button id="mode-stopwatch" type="button" class="px-2.5 py-0.5 rounded-sm bg-[#141414] text-white font-bold cursor-pointer transition-colors duration-150">正计时</button>
+              <button id="mode-pomodoro" type="button" class="px-2.5 py-0.5 rounded-sm bg-transparent text-[#141414]/65 hover:text-[#141414] font-bold cursor-pointer transition-colors duration-150">番茄钟</button>
+            </div>
+            <div id="pomo-presets" class="flex items-center justify-center gap-1.5 h-5 opacity-0 pointer-events-none transition-opacity duration-150">
+              <button type="button" data-pomo="15" class="pomo-preset-btn px-1.5 py-0.5 rounded-sm text-[10px] text-[#141414]/65 hover:text-[#141414] font-bold cursor-pointer transition-colors duration-150">15分</button>
+              <button type="button" data-pomo="25" class="pomo-preset-btn px-1.5 py-0.5 rounded-sm text-[10px] bg-[#141414]/15 text-[#141414] font-bold cursor-pointer transition-colors duration-150">25分</button>
+              <button type="button" data-pomo="45" class="pomo-preset-btn px-1.5 py-0.5 rounded-sm text-[10px] text-[#141414]/65 hover:text-[#141414] font-bold cursor-pointer transition-colors duration-150">45分</button>
+              <button type="button" data-pomo="5" class="pomo-preset-btn px-1.5 py-0.5 rounded-sm text-[10px] text-[#141414]/65 hover:text-[#141414] font-bold cursor-pointer transition-colors duration-150">5分</button>
+            </div>
+          </div>
+
+          <!-- Large Clock -->
+          <div id="timer-display" class="font-mono-lcd text-[52px] font-bold tracking-wider leading-none text-[#141414]">
+            00:00
+          </div>
+
+          <!-- Status + Live EXP + Progress Strip -->
+          <div class="w-full flex items-center justify-between text-[10px] font-mono-lcd opacity-75 px-0.5">
+            <span id="timer-state-text">准备就绪</span>
+            <span id="session-exp-badge" class="font-bold">+0 EXP</span>
+          </div>
+          <div id="pomo-progress-wrap" class="w-full h-1 bg-[#141414]/15 overflow-hidden opacity-0 transition-opacity duration-150">
+            <div id="pomo-progress-bar" class="h-full bg-[#141414] transition-all duration-300" style="width: 0%;"></div>
+          </div>
+
+          <!-- Always-Editable Current Task -->
+          <div class="w-full mt-1">
+            <input
+              id="focus-task-input"
+              type="text"
+              maxlength="60"
+              placeholder="当前事项（选填，随时可改）"
+              class="lcd-task-input w-full px-3 py-2 text-xs text-center select-text"
+            />
+          </div>
+        </div>
+
+        <!-- Quick Message Input Overlay (toggled by Left Button A; no persistent chat list!) -->
+        <div id="msg-drawer" class="hidden absolute inset-x-3 bottom-3 z-20 msg-sheet p-2.5">
+          <form id="thought-form" class="flex items-center gap-2">
+            <input
+              id="thought-input"
+              type="text"
+              maxlength="160"
+              placeholder="冒出杂念或卡住了，发给 mimi..."
+              class="line-input flex-1 py-1.5 text-xs text-[#141414] placeholder:text-[#666666]/70 select-text"
+            />
+            <button type="submit" class="px-3 py-1.5 rounded-full bg-[#141414] text-white text-xs font-semibold cursor-pointer shrink-0">
+              发送
+            </button>
+            <button id="btn-close-msg" type="button" class="p-1 text-[#666666] hover:text-[#141414] cursor-pointer bg-transparent border-0" title="关闭" aria-label="关闭">
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
+                <line x1="18" y1="6" x2="6" y2="18"/>
+                <line x1="6" y1="6" x2="18" y2="18"/>
+              </svg>
+            </button>
+          </form>
+        </div>
+      </div>
+
+      <!-- 3 Physical Monochrome Buttons (Pure Icons) -->
+      <!-- Left: Always Send Message | Center: Start/Pause | Right: Settle (running) / Exit (paused) / Cycle Duration (idle) -->
+      <div class="pt-5 pb-1 flex items-center justify-center gap-9 shrink-0">
+        <!-- Button A: ALWAYS Send Message -->
+        <button id="btn-hw-a" type="button" class="tama-hw-btn w-12 h-12 bg-[#FFFFFF] text-[#141414] mt-2" title="发消息给 mimi" aria-label="发消息给 mimi">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/>
+          </svg>
+        </button>
+
+        <!-- Button B: Start / Pause -->
+        <button id="btn-hw-b" type="button" class="tama-hw-btn w-16 h-16 bg-[#141414] text-[#FFFFFF]" title="开始专注" aria-label="开始专注">
+          <svg id="icon-hw-play" class="w-6 h-6 ml-0.5" viewBox="0 0 24 24" fill="currentColor">
+            <polygon points="6 4 20 12 6 20 6 4"/>
+          </svg>
+          <svg id="icon-hw-pause" class="hidden w-6 h-6" viewBox="0 0 24 24" fill="currentColor">
+            <rect x="6" y="4" width="4" height="16" rx="0.5"/>
+            <rect x="14" y="4" width="4" height="16" rx="0.5"/>
+          </svg>
+        </button>
+
+        <!-- Button C: Settle (when running) / Exit (when paused) / Cycle Duration (when idle) -->
+        <button id="btn-hw-c" type="button" class="tama-hw-btn w-12 h-12 bg-[#FFFFFF] text-[#141414] mt-2" title="切换定时" aria-label="切换定时">
+          <svg id="icon-hw-duration" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="13" r="8"/>
+            <path d="M12 9v4l2.5 1.5"/>
+            <path d="M9 2h6"/>
+          </svg>
+          <svg id="icon-hw-check" class="hidden w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="20 6 9 17 4 12"/>
+          </svg>
+          <svg id="icon-hw-cross" class="hidden w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18"/>
+            <line x1="6" y1="6" x2="18" y2="18"/>
+          </svg>
+        </button>
+      </div>
+    </main>
+
+    <!-- =======================================================
+         VIEW 2: FOCUS RECORDS (记录)
+         ======================================================= -->
+    <section id="view-records" class="hidden flex-1 flex-col min-h-0 pt-1">
+      <div class="flex items-center justify-between pb-3 border-b border-dashed border-[#141414]/20 shrink-0">
+        <div class="flex items-center gap-2">
+          <button id="btn-records-back" type="button" class="top-btn px-2 py-1 text-xs font-semibold flex items-center gap-1">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="15 18 9 12 15 6"/>
+            </svg>
+            <span>返回</span>
+          </button>
+          <h2 class="text-sm font-bold text-[#141414]">专注记录</h2>
+        </div>
+        <span id="history-count-label" class="text-xs text-[#666666]">共 0 条</span>
+      </div>
+
+      <div class="grid grid-cols-3 gap-3 py-4 border-b border-dashed border-[#141414]/20 shrink-0 text-center">
+        <div>
+          <div id="stat-today-mins" class="text-2xl font-mono-lcd font-semibold text-[#141414]">0</div>
+          <div class="text-[11px] text-[#666666] mt-0.5">今日分钟</div>
+        </div>
+        <div>
+          <div id="stat-sessions" class="text-2xl font-mono-lcd font-semibold text-[#141414]">0</div>
+          <div class="text-[11px] text-[#666666] mt-0.5">累计次数</div>
+        </div>
+        <div>
+          <div id="stat-total-exp" class="text-2xl font-mono-lcd font-semibold text-[#141414]">0</div>
+          <div class="text-[11px] text-[#666666] mt-0.5">累计经验</div>
+        </div>
+      </div>
+
+      <div id="focus-history-list" class="flex-1 overflow-y-auto soft-scroll flex flex-col divide-y divide-dashed divide-[#141414]/15 pr-0.5">
+        <!-- Rendered by JS -->
+      </div>
+    </section>
+
+    <!-- =======================================================
+         VIEW 3: THOUGHT ARCHIVE (杂念历史)
+         ======================================================= -->
+    <section id="view-archive" class="hidden flex-1 flex-col min-h-0 pt-1">
+      <div class="flex items-center justify-between gap-2 pb-3 border-b border-dashed border-[#141414]/20 shrink-0">
+        <div class="flex items-center gap-2">
+          <button id="btn-archive-back" type="button" class="top-btn px-2 py-1 text-xs font-semibold flex items-center gap-1">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="15 18 9 12 15 6"/>
+            </svg>
+            <span>返回</span>
+          </button>
+          <h2 class="text-sm font-bold text-[#141414]">杂念历史</h2>
+        </div>
+        <input
+          id="archive-search"
+          type="text"
+          placeholder="搜索..."
+          class="line-input py-1 text-xs w-32 text-[#141414] placeholder:text-[#666666]/70"
+        />
+      </div>
+
+      <div id="archive-list" class="flex-1 overflow-y-auto soft-scroll py-4 flex flex-col gap-5 pr-0.5">
+        <!-- Rendered by JS -->
+      </div>
+    </section>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toast-area" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 flex flex-col items-center gap-2 pointer-events-none"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      /* =========================================================
+         1. Persistence & Initial State
+         ========================================================= */
+      const STORAGE_KEY = 'mimi_companion_v2';
+
+      function getDateKey(dateObj = new Date()) {
+        const y = dateObj.getFullYear();
+        const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+        const d = String(dateObj.getDate()).padStart(2, '0');
+        return `${y}-${m}-${d}`;
+      }
+
+      function getTimeStr(dateObj = new Date()) {
+        return `${String(dateObj.getHours()).padStart(2, '0')}:${String(dateObj.getMinutes()).padStart(2, '0')}`;
+      }
+
+      const DEFAULT_STATE = {
+        mimi: {
+          xp: 0,
+          totalFocusSeconds: 0,
+          todayDate: getDateKey(),
+          todayFocusSeconds: 0,
+          sessionsCount: 0
+        },
+        settings: {
+          voiceEnabled: true
+        },
+        currentTask: '',
+        focusHistory: [],
+        thoughts: []
+      };
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return JSON.parse(JSON.stringify(DEFAULT_STATE));
+          const parsed = JSON.parse(raw);
+          const merged = {
+            mimi: Object.assign({}, DEFAULT_STATE.mimi, parsed.mimi || {}),
+            settings: Object.assign({}, DEFAULT_STATE.settings, parsed.settings || {}),
+            currentTask: typeof parsed.currentTask === 'string' ? parsed.currentTask : '',
+            focusHistory: Array.isArray(parsed.focusHistory) ? parsed.focusHistory : [],
+            thoughts: Array.isArray(parsed.thoughts) ? parsed.thoughts : []
+          };
+          const today = getDateKey();
+          if (merged.mimi.todayDate !== today) {
+            merged.mimi.todayDate = today;
+            merged.mimi.todayFocusSeconds = 0;
+          }
+          return merged;
+        } catch (e) {
+          return JSON.parse(JSON.stringify(DEFAULT_STATE));
+        }
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (e) {}
+      }
+
+      let state = loadState();
+
+      function getLevelInfo(totalXp) {
+        let level = 1;
+        let remaining = Math.max(0, Math.floor(totalXp));
+        let needed = 100;
+        while (remaining >= needed) {
+          remaining -= needed;
+          level++;
+          needed = Math.round(100 + (level - 1) * 40);
+        }
+        return {
+          level,
+          currentXp: remaining,
+          neededXp: needed,
+          pct: Math.min(100, Math.round((remaining / needed) * 100))
+        };
+      }
+
+      /* =========================================================
+         2. 1-Bit Monochrome Low-Pixel Cat Renderer (22x20 Grid, No Glasses)
+         ========================================================= */
+      const PixelCat = {
+        canvas: document.getElementById('cat-canvas'),
+        eyeMode: 'normal',
+        mouthOpen: false,
+        frame: 0,
+
+        baseFrame0: [
+          '......................',
+          '......................',
+          '......................',
+          '......................',
+          '.....##......##.......',
+          '....#WW#....#WW#......',
+          '....#WWW####WWW#......',
+          '...#WWWWWWWWWWWW#.....',
+          '...#WWWWWWWWWWWW#.....',
+          '..##WWWWWWWWWWWW##....',
+          '...#WWWWWWWWWWWW#.....',
+          '..##WWWWWWWWWWWW##....',
+          '...#WWWWWWWWWWWW#.....',
+          '....#WWWWWWWWWW#...#..',
+          '....#WWGGGGGGWW#..#W#.',
+          '....#WWWWWWWWWW#..#W#.',
+          '....#WWWWWWWWWW###W#..',
+          '.....##WW##WW###WW#...',
+          '.......##..##...##....',
+          '....GGGGGGGGGGGGGG....'
+        ],
+
+        baseFrame1: [
+          '......................',
+          '......................',
+          '......................',
+          '......................',
+          '......................',
+          '.....##......##.......',
+          '....#WW#....#WW#......',
+          '....#WWW####WWW#......',
+          '...#WWWWWWWWWWWW#.....',
+          '...#WWWWWWWWWWWW#.....',
+          '..##WWWWWWWWWWWW##....',
+          '...#WWWWWWWWWWWW#.....',
+          '..##WWWWWWWWWWWW##..#.',
+          '...#WWWWWWWWWWWW#..#W#',
+          '....#WWWWWWWWWW#...#W#',
+          '....#WWGGGGGGWW#..#W#.',
+          '....#WWWWWWWWWW###W#..',
+          '.....##WW##WW###WW#...',
+          '.......##..##...##....',
+          '....GGGGGGGGGGGGGG....'
+        ],
+
+        draw() {
+          const ctx = this.canvas.getContext('2d');
+          if (!ctx) return;
+          ctx.clearRect(0, 0, 22, 20);
+
+          const yOff = this.frame === 1 ? 1 : 0;
+          const grid = (this.frame === 0 ? this.baseFrame0 : this.baseFrame1).map(r => r.split(''));
+
+          const px = (x, y, ch) => {
+            if (y >= 0 && y < 20 && x >= 0 && x < 22) grid[y][x] = ch;
+          };
+
+          const ey = 9 + yOff;
+          if (this.eyeMode === 'normal') {
+            px(6, ey, '#'); px(7, ey, '#');
+            px(6, ey + 1, '#');
+            px(12, ey, '#'); px(13, ey, '#');
+            px(13, ey + 1, '#');
+          } else if (this.eyeMode === 'blink') {
+            px(6, ey + 1, '#'); px(7, ey + 1, '#');
+            px(12, ey + 1, '#'); px(13, ey + 1, '#');
+          } else if (this.eyeMode === 'happy') {
+            px(6, ey + 1, '#'); px(7, ey, '#'); px(8, ey + 1, '#');
+            px(11, ey + 1, '#'); px(12, ey, '#'); px(13, ey + 1, '#');
+          } else if (this.eyeMode === 'surprised') {
+            px(6, ey, '#'); px(7, ey, '#'); px(6, ey + 1, '#'); px(7, ey + 1, '#');
+            px(12, ey, '#'); px(13, ey, '#'); px(12, ey + 1, '#'); px(13, ey + 1, '#');
+          } else if (this.eyeMode === 'dizzy') {
+            px(6, ey, '#'); px(8, ey, '#'); px(7, ey + 1, '#');
+            px(11, ey, '#'); px(13, ey, '#'); px(12, ey + 1, '#');
+          }
+
+          const my = 11 + yOff;
+          if (this.mouthOpen) {
+            px(9, my, '#'); px(10, my, '#');
+            px(9, my + 1, '#'); px(10, my + 1, '#');
+          } else if (this.eyeMode === 'dizzy') {
+            px(8, my + 1, '#'); px(9, my, '#'); px(10, my + 1, '#'); px(11, my, '#');
+          } else {
+            px(9, my, '#'); px(10, my, '#');
+            px(8, my + 1, '#'); px(11, my + 1, '#');
+          }
+
+          // Level-Up Pixel Accessories
+          const lv = getLevelInfo(state.mimi.xp).level;
+          if (lv >= 5) {
+            px(8, 3 + yOff, '#'); px(10, 3 + yOff, '#'); px(12, 3 + yOff, '#');
+            px(8, 4 + yOff, '#'); px(9, 4 + yOff, '#'); px(10, 4 + yOff, '#'); px(11, 4 + yOff, '#'); px(12, 4 + yOff, '#');
+            px(8, 5 + yOff, '#'); px(9, 5 + yOff, 'W'); px(10, 5 + yOff, '#'); px(11, 5 + yOff, 'W'); px(12, 5 + yOff, '#');
+          } else if (lv >= 2) {
+            px(9, 4 + yOff, '#'); px(11, 4 + yOff, '#');
+            px(9, 5 + yOff, '#'); px(10, 5 + yOff, '#'); px(11, 5 + yOff, '#');
+          }
+          if (lv >= 3) {
+            for (let x = 6; x <= 13; x++) px(x, 13 + yOff, '#');
+            px(9, 14 + yOff, '#'); px(10, 14 + yOff, '#');
+          }
+
+          // Pixel Umbrella when Raining
+          if (MimiAudio.isRaining) {
+            for (let x = 13; x <= 20; x++) px(x, 2, '#');
+            for (let x = 14; x <= 19; x++) px(x, 1, '#');
+            px(16, 0, '#'); px(17, 0, '#');
+            for (let x = 14; x <= 19; x++) px(x, 3, 'W');
+            px(13, 3, '#'); px(16, 3, '#'); px(20, 3, '#');
+            for (let y = 4; y <= 13; y++) px(17, y, '#');
+            px(16, 13, '#');
+          }
+
+          const colors = { '#': '#141414', 'W': '#FFFFFF', 'G': '#D4D6CE' };
+          for (let y = 0; y < 20; y++) {
+            for (let x = 0; x < 22; x++) {
+              const c = colors[grid[y][x]];
+              if (c) {
+                ctx.fillStyle = c;
+                ctx.fillRect(x, y, 1, 1);
+              }
+            }
+          }
+        }
+      };
+
+      setInterval(() => {
+        PixelCat.frame = PixelCat.frame === 0 ? 1 : 0;
+        PixelCat.draw();
+      }, 650);
+
+      setInterval(() => {
+        if (PixelCat.eyeMode !== 'normal') return;
+        PixelCat.eyeMode = 'blink';
+        PixelCat.draw();
+        setTimeout(() => {
+          if (PixelCat.eyeMode === 'blink') {
+            PixelCat.eyeMode = 'normal';
+            PixelCat.draw();
+          }
+        }, 150);
+      }, 3400);
+
+      /* =========================================================
+         3. Web Audio API Engine (Retro Voice + Rain + Slower Mouth)
+         ========================================================= */
+      const MimiAudio = {
+        ctx: null,
+        rainNodes: null,
+        isRaining: false,
+        speakTimers: [],
+        mouthInterval: null,
+
+        ensureCtx() {
+          if (!this.ctx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (!AudioCtx) return null;
+            this.ctx = new AudioCtx();
+          }
+          if (this.ctx.state === 'suspended') {
+            this.ctx.resume().catch(() => {});
+          }
+          return this.ctx;
+        },
+
+        stopSpeech() {
+          this.speakTimers.forEach(t => clearTimeout(t));
+          this.speakTimers = [];
+          if (this.mouthInterval) {
+            clearInterval(this.mouthInterval);
+            this.mouthInterval = null;
+          }
+          PixelCat.mouthOpen = false;
+          PixelCat.draw();
+        },
+
+        speak(text, mood = 'normal') {
+          this.stopSpeech();
+          const cleanChars = Array.from(text || '').filter(ch => !/\s/.test(ch));
+          const maxSyllables = Math.min(Math.max(cleanChars.length, 4), 18);
+          const ctx = state.settings.voiceEnabled ? this.ensureCtx() : null;
+
+          const moodMap = {
+            normal:  { base: 440, range: 190, step: 74, wave: 'triangle', formant: 1500 },
+            happy:   { base: 540, range: 240, step: 65, wave: 'triangle', formant: 1800 },
+            dizzy:   { base: 340, range: 350, step: 54, wave: 'square',   formant: 1200 },
+            comfort: { base: 370, range: 130, step: 86, wave: 'triangle', formant: 1280 },
+            cheer:   { base: 560, range: 240, step: 62, wave: 'triangle', formant: 1900 },
+            focus:   { base: 410, range: 145, step: 82, wave: 'triangle', formant: 1380 }
+          };
+          const cfg = moodMap[mood] || moodMap.normal;
+
+          // Slower, calm pixel mouth cadence (165ms)
+          PixelCat.mouthOpen = true;
+          PixelCat.draw();
+          this.mouthInterval = setInterval(() => {
+            PixelCat.mouthOpen = !PixelCat.mouthOpen;
+            PixelCat.draw();
+          }, 165);
+
+          let delay = 0;
+          for (let i = 0; i < maxSyllables; i++) {
+            const ch = cleanChars[i % cleanChars.length] || 'a';
+            const code = ch.charCodeAt(0);
+            if (/[，。！？、,.!?~～…—]/.test(ch)) {
+              delay += 90;
+              continue;
+            }
+
+            const syllableDelay = delay;
+            const tId = setTimeout(() => {
+              if (ctx && ctx.state === 'running' && state.settings.voiceEnabled) {
+                const now = ctx.currentTime;
+                const dur = (cfg.step * 0.85) / 1000;
+                const hash = ((code * 37 + i * 17) % 100) / 100;
+                let freq = cfg.base + hash * cfg.range + (Math.random() * 24 - 12);
+                if (text.includes('？') || text.includes('?')) {
+                  freq += (i / maxSyllables) * 70;
+                }
+
+                const osc1 = ctx.createOscillator();
+                const osc2 = ctx.createOscillator();
+                const filter = ctx.createBiquadFilter();
+                const gain = ctx.createGain();
+                const subGain = ctx.createGain();
+
+                osc1.type = cfg.wave;
+                osc2.type = 'sine';
+                osc1.frequency.setValueAtTime(freq, now);
+                osc1.frequency.exponentialRampToValueAtTime(
+                  Math.max(120, freq * (mood === 'dizzy' ? (i % 2 === 0 ? 1.25 : 0.78) : 1.07)),
+                  now + dur
+                );
+                osc2.frequency.setValueAtTime(freq * 2, now);
+
+                filter.type = 'bandpass';
+                filter.frequency.setValueAtTime(cfg.formant + hash * 450, now);
+                filter.Q.setValueAtTime(2.6, now);
+
+                const vol = mood === 'dizzy' ? 0.11 : 0.14;
+                gain.gain.setValueAtTime(0.001, now);
+                gain.gain.linearRampToValueAtTime(vol, now + 0.01);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+                subGain.gain.setValueAtTime(0.28, now);
+
+                osc1.connect(filter);
+                osc2.connect(subGain);
+                subGain.connect(filter);
+                filter.connect(gain);
+                gain.connect(ctx.destination);
+
+                osc1.start(now);
+                osc2.start(now);
+                osc1.stop(now + dur + 0.02);
+                osc2.stop(now + dur + 0.02);
+              }
+            }, syllableDelay);
+
+            this.speakTimers.push(tId);
+            delay += cfg.step + (Math.random() * 14 - 7);
+          }
+
+          const endId = setTimeout(() => {
+            if (this.mouthInterval) {
+              clearInterval(this.mouthInterval);
+              this.mouthInterval = null;
+            }
+            PixelCat.mouthOpen = false;
+            PixelCat.draw();
+          }, delay + 120);
+          this.speakTimers.push(endId);
+        },
+
+        playClick() {
+          if (!state.settings.voiceEnabled) return;
+          const ctx = this.ensureCtx();
+          if (!ctx || ctx.state !== 'running') return;
+          const now = ctx.currentTime;
+          const osc = ctx.createOscillator();
+          const g = ctx.createGain();
+          osc.type = 'square';
+          osc.frequency.setValueAtTime(920, now);
+          osc.frequency.exponentialRampToValueAtTime(520, now + 0.026);
+          g.gain.setValueAtTime(0.04, now);
+          g.gain.exponentialRampToValueAtTime(0.001, now + 0.03);
+          osc.connect(g);
+          g.connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.034);
+        },
+
+        startRain() {
+          const ctx = this.ensureCtx();
+          if (!ctx || this.isRaining) return;
+
+          const sampleRate = ctx.sampleRate;
+          const length = sampleRate * 4;
+          const buffer = ctx.createBuffer(2, length, sampleRate);
+
+          for (let ch = 0; ch < 2; ch++) {
+            const output = buffer.getChannelData(ch);
+            let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0;
+            for (let i = 0; i < length; i++) {
+              const white = Math.random() * 2 - 1;
+              b0 = 0.99886 * b0 + white * 0.0555179;
+              b1 = 0.99332 * b1 + white * 0.0750759;
+              b2 = 0.96900 * b2 + white * 0.1538520;
+              b3 = 0.86650 * b3 + white * 0.3104856;
+              b4 = 0.55000 * b4 + white * 0.5329522;
+              b5 = -0.7616 * b5 - white * 0.0168980;
+              output[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + white * 0.5362) * 0.045;
+              b6 = white * 0.115926;
+            }
+          }
+
+          const src = ctx.createBufferSource();
+          src.buffer = buffer;
+          src.loop = true;
+
+          const lowpass = ctx.createBiquadFilter();
+          lowpass.type = 'lowpass';
+          lowpass.frequency.setValueAtTime(950, ctx.currentTime);
+
+          const bandpass = ctx.createBiquadFilter();
+          bandpass.type = 'bandpass';
+          bandpass.frequency.setValueAtTime(2400, ctx.currentTime);
+          bandpass.Q.setValueAtTime(0.8, ctx.currentTime);
+
+          const patterGain = ctx.createGain();
+          patterGain.gain.setValueAtTime(0.35, ctx.currentTime);
+
+          const masterGain = ctx.createGain();
+          masterGain.gain.setValueAtTime(0.001, ctx.currentTime);
+          masterGain.gain.linearRampToValueAtTime(0.29, ctx.currentTime + 0.7);
+
+          src.connect(lowpass);
+          lowpass.connect(masterGain);
+          src.connect(bandpass);
+          bandpass.connect(patterGain);
+          patterGain.connect(masterGain);
+          masterGain.connect(ctx.destination);
+          src.start();
+
+          const dropTimer = setInterval(() => {
+            if (!this.isRaining || !this.ctx || this.ctx.state !== 'running') return;
+            if (Math.random() > 0.55) return;
+            const now = this.ctx.currentTime;
+            const osc = this.ctx.createOscillator();
+            const g = this.ctx.createGain();
+            osc.type = 'sine';
+            const f = 900 + Math.random() * 900;
+            osc.frequency.setValueAtTime(f, now);
+            osc.frequency.exponentialRampToValueAtTime(f * 1.35, now + 0.045);
+            g.gain.setValueAtTime(0.0001, now);
+            g.gain.linearRampToValueAtTime(0.007, now + 0.006);
+            g.gain.exponentialRampToValueAtTime(0.0001, now + 0.06);
+            osc.connect(g);
+            g.connect(this.ctx.destination);
+            osc.start(now);
+            osc.stop(now + 0.07);
+          }, 950);
+
+          this.rainNodes = { src, masterGain, dropTimer };
+          this.isRaining = true;
+        },
+
+        stopRain() {
+          if (!this.isRaining || !this.rainNodes) return;
+          const { src, masterGain, dropTimer } = this.rainNodes;
+          clearInterval(dropTimer);
+          if (this.ctx) {
+            const now = this.ctx.currentTime;
+            masterGain.gain.cancelScheduledValues(now);
+            masterGain.gain.setValueAtTime(masterGain.gain.value, now);
+            masterGain.gain.linearRampToValueAtTime(0.001, now + 0.35);
+            setTimeout(() => { try { src.stop(); } catch (e) {} }, 380);
+          } else {
+            try { src.stop(); } catch (e) {}
+          }
+          this.rainNodes = null;
+          this.isRaining = false;
+        },
+
+        playTone(freqs, stepMs = 85, wave = 'square', vol = 0.075) {
+          if (!state.settings.voiceEnabled) return;
+          const ctx = this.ensureCtx();
+          if (!ctx || ctx.state !== 'running') return;
+          freqs.forEach((f, idx) => {
+            const start = ctx.currentTime + (idx * stepMs) / 1000;
+            const osc = ctx.createOscillator();
+            const g = ctx.createGain();
+            osc.type = wave;
+            osc.frequency.setValueAtTime(f, start);
+            g.gain.setValueAtTime(0.001, start);
+            g.gain.linearRampToValueAtTime(vol, start + 0.012);
+            g.gain.exponentialRampToValueAtTime(0.001, start + stepMs / 1000 + 0.07);
+            osc.connect(g);
+            g.connect(ctx.destination);
+            osc.start(start);
+            osc.stop(start + stepMs / 1000 + 0.09);
+          });
+        },
+
+        playCheckIn() { this.playTone([523.25, 659.25, 783.99], 70, 'triangle', 0.11); },
+        playLevelUp() { this.playTone([523.25, 659.25, 783.99, 1046.5], 88, 'square', 0.07); },
+        playTimerDone() { this.playTone([440, 554.37, 659.25, 880], 110, 'triangle', 0.12); }
+      };
+
+      /* =========================================================
+         4. Cat Dialogue Pools (Zero Emoji)
+         ========================================================= */
+      const LINES = {
+        rain: [
+          '喵，听着雨声，脑子都安静下来了。',
+          '外面下雨啦，窝在屏幕里陪你专注喵。',
+          '滴答滴答，每滴雨都在替我们计时。'
+        ],
+        poke: [
+          '喵呜！戳到胡须了，哔哩！',
+          '干嘛戳本喵呀，我在认真待机呢。',
+          '哔哩吧啦，收到你的信号喵。',
+          '再戳一下我就要炸毛啦。'
+        ],
+        pet: [
+          '呼噜呼噜……再多摸两下喵。',
+          '好舒服，本喵电量瞬间充满啦。',
+          '被摸头了，尾巴都翘起来了喵。'
+        ],
+        shake: [
+          '哇啊啊喵呜呜，天旋地转啦！',
+          '停停停，猫脑瓜摇成奶昔啦！',
+          '摇晕啦……不过好像瞬间清醒了喵。'
+        ]
+      };
+
+      let recentLines = [];
+      function pickLine(pool) {
+        const candidates = pool.filter(l => !recentLines.includes(l));
+        const list = candidates.length > 0 ? candidates : pool;
+        const chosen = list[Math.floor(Math.random() * list.length)];
+        recentLines.push(chosen);
+        if (recentLines.length > 3) recentLines.shift();
+        return chosen;
+      }
+
+      function generateThoughtReply(text) {
+        const t = text.toLowerCase();
+        if (/(累|困|想睡|没劲|疲惫|头疼)/.test(t)) {
+          return '辛苦啦喵，电量低的时候别硬撑，喝口水或者趴五分钟再回来，我等你。';
+        }
+        if (/(手机|刷|摸鱼|想玩|游戏|走神|分心)/.test(t)) {
+          return '哈哈，大脑又想找乐子啦。先把它放在这里，再坚持三分钟试试看喵？';
+        }
+        if (/(难|卡住|不会|bug|报错|写不出|烦|焦虑|不想做)/.test(t)) {
+          return '卡住很正常喵。别看整座山，我们只做最丑、最小的那一步试试看。';
+        }
+        if (/(饿|吃|喝|咖啡|奶茶|外卖)/.test(t)) {
+          return '说得本喵也想吃小鱼干了。先寄存在这里，做完这一小段再去补给吧。';
+        }
+        if (/(记得|待办|买|发消息|回复|邮件|预约)/.test(t)) {
+          return '收到喵，我已经替你记在杂念历史里了，现在脑子可以腾出来继续专注。';
+        }
+        const defaults = [
+          '收到喵，这个念头我替你踩在爪子下面保管着，安心回到眼前吧。',
+          '哔哩吧啦，说出来就轻多啦，本喵在旁边陪着你呢。',
+          '杂念已收好，我们继续慢慢做手头这一小块吧喵。',
+          '听见啦，先把它安放在这里，不用一直挂在脑子里。'
+        ];
+        return pickLine(defaults);
+      }
+
+      /* =========================================================
+         5. DOM References & Helpers
+         ========================================================= */
+      const el = {
+        btnBrandHome: document.getElementById('btn-brand-home'),
+        btnOpenArchive: document.getElementById('btn-open-archive'),
+        btnOpenRecords: document.getElementById('btn-open-records'),
+        btnRain: document.getElementById('btn-rain-toggle'),
+        btnVoice: document.getElementById('btn-voice-toggle'),
+        voiceWave1: document.getElementById('voice-wave-1'),
+        voiceWave2: document.getElementById('voice-wave-2'),
+        viewMain: document.getElementById('view-main'),
+        viewRecords: document.getElementById('view-records'),
+        viewArchive: document.getElementById('view-archive'),
+        stage: document.getElementById('mimi-stage'),
+        rainCanvas: document.getElementById('rain-canvas'),
+        levelBadge: document.getElementById('mimi-level-badge'),
+        xpBar: document.getElementById('mimi-xp-bar'),
+        xpText: document.getElementById('mimi-xp-text'),
+        todayMinsPill: document.getElementById('today-mins-pill'),
+        speechBubble: document.getElementById('speech-bubble'),
+        speechText: document.getElementById('speech-text'),
+        mimiHitbox: document.getElementById('mimi-hitbox'),
+        catCanvas: document.getElementById('cat-canvas'),
+        modeStopwatch: document.getElementById('mode-stopwatch'),
+        modePomodoro: document.getElementById('mode-pomodoro'),
+        pomoPresets: document.getElementById('pomo-presets'),
+        timerDisplay: document.getElementById('timer-display'),
+        timerStateText: document.getElementById('timer-state-text'),
+        sessionExpBadge: document.getElementById('session-exp-badge'),
+        pomoProgressWrap: document.getElementById('pomo-progress-wrap'),
+        pomoProgressBar: document.getElementById('pomo-progress-bar'),
+        focusTaskInput: document.getElementById('focus-task-input'),
+        msgDrawer: document.getElementById('msg-drawer'),
+        thoughtForm: document.getElementById('thought-form'),
+        thoughtInput: document.getElementById('thought-input'),
+        btnCloseMsg: document.getElementById('btn-close-msg'),
+        btnHwA: document.getElementById('btn-hw-a'),
+        btnHwB: document.getElementById('btn-hw-b'),
+        btnHwC: document.getElementById('btn-hw-c'),
+        iconHwPlay: document.getElementById('icon-hw-play'),
+        iconHwPause: document.getElementById('icon-hw-pause'),
+        iconHwDuration: document.getElementById('icon-hw-duration'),
+        iconHwCheck: document.getElementById('icon-hw-check'),
+        iconHwCross: document.getElementById('icon-hw-cross'),
+        btnRecordsBack: document.getElementById('btn-records-back'),
+        statTodayMins: document.getElementById('stat-today-mins'),
+        statSessions: document.getElementById('stat-sessions'),
+        statTotalExp: document.getElementById('stat-total-exp'),
+        historyCountLabel: document.getElementById('history-count-label'),
+        focusHistoryList: document.getElementById('focus-history-list'),
+        btnArchiveBack: document.getElementById('btn-archive-back'),
+        archiveSearch: document.getElementById('archive-search'),
+        archiveList: document.getElementById('archive-list'),
+        toastArea: document.getElementById('toast-area')
+      };
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function showToast(msg) {
+        const div = document.createElement('div');
+        div.className = 'toast-enter rounded-full bg-[#141414] text-white px-4 py-1.5 text-xs font-medium';
+        div.textContent = msg;
+        el.toastArea.appendChild(div);
+        setTimeout(() => {
+          div.style.opacity = '0';
+          div.style.transition = 'opacity 0.25s ease';
+          setTimeout(() => div.remove(), 260);
+        }, 2000);
+      }
+
+      function spawnParticle(content, isSvg = false) {
+        const p = document.createElement('span');
+        p.className = 'float-particle text-xs font-mono-lcd text-[#141414]';
+        p.style.left = `${43 + Math.random() * 14}%`;
+        p.style.top = `${36 + Math.random() * 14}%`;
+        if (isSvg) p.innerHTML = content;
+        else p.textContent = content;
+        el.stage.appendChild(p);
+        setTimeout(() => p.remove(), 1050);
+      }
+
+      const PX_HEART = '<svg width="14" height="14" viewBox="0 0 7 6" shape-rendering="crispEdges"><path d="M1 0h2v1h1V0h2v1h1v2H6v1H5v1H4v1H3V5H2V4H1V3H0V1h1V0z" fill="#141414"/></svg>';
+      const PX_STAR = '<svg width="14" height="14" viewBox="0 0 7 7" shape-rendering="crispEdges"><path d="M3 0h1v2h2v1H4v2h1v1H4V5H3v1H2V5h1V3H1V2h2V0z" fill="#141414"/></svg>';
+      const PX_DIZZY = '<svg width="14" height="14" viewBox="0 0 7 7" shape-rendering="crispEdges"><path d="M1 0h5v1H1V0zm5 1h1v5H6V1zM1 6h5v1H1V6zM0 2h1v4H0V2zm2 0h3v1H2V2zm2 1h1v2H4V3zM2 4h2v1H2V4z" fill="#141414"/></svg>';
+
+      /* =========================================================
+         6. View Switching & Quick Message Drawer
+         ========================================================= */
+      let currentView = 'main';
+      function showView(view) {
+        currentView = view;
+        const isMain = view === 'main';
+        const isRecords = view === 'records';
+        const isArchive = view === 'archive';
+
+        el.viewMain.classList.toggle('hidden', !isMain);
+        el.viewMain.classList.toggle('flex', isMain);
+        el.viewRecords.classList.toggle('hidden', !isRecords);
+        el.viewRecords.classList.toggle('flex', isRecords);
+        el.viewArchive.classList.toggle('hidden', !isArchive);
+        el.viewArchive.classList.toggle('flex', isArchive);
+
+        el.btnOpenRecords.classList.toggle('is-active', isRecords);
+        el.btnOpenArchive.classList.toggle('is-active', isArchive);
+
+        if (isMain) resizeRainCanvas();
+        if (isRecords) renderFocusHistory();
+        if (isArchive) renderThoughtArchive();
+      }
+
+      function toggleMsgDrawer(forceState) {
+        const shouldOpen = typeof forceState === 'boolean'
+          ? forceState
+          : el.msgDrawer.classList.contains('hidden');
+        el.msgDrawer.classList.toggle('hidden', !shouldOpen);
+        el.btnHwA.className = shouldOpen
+          ? 'tama-hw-btn w-12 h-12 bg-[#141414] text-[#FFFFFF] mt-2'
+          : 'tama-hw-btn w-12 h-12 bg-[#FFFFFF] text-[#141414] mt-2';
+        if (shouldOpen) {
+          setTimeout(() => el.thoughtInput.focus(), 30);
+        }
+      }
+
+      document.addEventListener('pointerdown', (e) => {
+        if (el.msgDrawer.classList.contains('hidden')) return;
+        if (!el.msgDrawer.contains(e.target) && !el.btnHwA.contains(e.target)) {
+          toggleMsgDrawer(false);
+        }
+      });
+
+      /* =========================================================
+         7. Cat Expression & Interactions
+         ========================================================= */
+      let expressionResetTimer = null;
+
+      function setCatMotion(cls, durationMs = 0) {
+        el.catCanvas.classList.remove('cat-poke', 'cat-shake', 'cat-pet');
+        void el.catCanvas.offsetWidth;
+        el.catCanvas.classList.add(cls);
+        if (durationMs > 0) {
+          setTimeout(() => el.catCanvas.classList.remove(cls), durationMs);
+        }
+      }
+
+      function mimiSay(text, mood = 'normal', eyeMode = null) {
+        el.speechBubble.classList.remove('bubble-pop');
+        void el.speechBubble.offsetWidth;
+        el.speechBubble.classList.add('bubble-pop');
+        el.speechText.textContent = text;
+
+        if (eyeMode) {
+          clearTimeout(expressionResetTimer);
+          PixelCat.eyeMode = eyeMode;
+          PixelCat.draw();
+          expressionResetTimer = setTimeout(() => {
+            PixelCat.eyeMode = 'normal';
+            PixelCat.draw();
+          }, 2200);
+        }
+
+        MimiAudio.speak(text, mood);
+      }
+
+      function triggerPoke() {
+        MimiAudio.ensureCtx();
+        setCatMotion('cat-poke', 380);
+        spawnParticle(PX_STAR, true);
+        mimiSay(pickLine(LINES.poke), 'happy', 'surprised');
+      }
+
+      function triggerPet() {
+        MimiAudio.ensureCtx();
+        setCatMotion('cat-pet', 950);
+        spawnParticle(PX_HEART, true);
+        setTimeout(() => spawnParticle(PX_HEART, true), 180);
+        mimiSay(pickLine(LINES.pet), 'happy', 'happy');
+      }
+
+      function triggerShake() {
+        MimiAudio.ensureCtx();
+        setCatMotion('cat-shake', 520);
+        spawnParticle(PX_DIZZY, true);
+        mimiSay(pickLine(LINES.shake), 'dizzy', 'dizzy');
+      }
+
+      let ptrState = { down: false, startX: 0, startY: 0, lastX: 0, lastDir: 0, reversals: 0, dist: 0, triggeredDrag: false };
+
+      el.mimiHitbox.addEventListener('pointerdown', (e) => {
+        MimiAudio.ensureCtx();
+        ptrState = { down: true, startX: e.clientX, startY: e.clientY, lastX: e.clientX, lastDir: 0, reversals: 0, dist: 0, triggeredDrag: false };
+        if (el.mimiHitbox.setPointerCapture) {
+          try { el.mimiHitbox.setPointerCapture(e.pointerId); } catch (err) {}
+        }
+      });
+
+      el.mimiHitbox.addEventListener('pointermove', (e) => {
+        if (!ptrState.down) return;
+        const dx = e.clientX - ptrState.lastX;
+        const absDx = Math.abs(dx);
+        ptrState.dist += Math.hypot(dx, e.clientY - ptrState.startY) * 0.25 + absDx;
+
+        if (absDx > 7) {
+          const dir = dx > 0 ? 1 : -1;
+          if (ptrState.lastDir !== 0 && dir !== ptrState.lastDir) ptrState.reversals++;
+          ptrState.lastDir = dir;
+          ptrState.lastX = e.clientX;
+        }
+
+        if (ptrState.reversals >= 3 && !ptrState.triggeredDrag) {
+          ptrState.triggeredDrag = true;
+          triggerShake();
+          return;
+        }
+        if (ptrState.dist > 80 && ptrState.reversals < 3 && !ptrState.triggeredDrag) {
+          ptrState.triggeredDrag = true;
+          triggerPet();
+        }
+      });
+
+      function endPointer() {
+        if (!ptrState.down) return;
+        const wasTap = !ptrState.triggeredDrag && ptrState.dist < 18;
+        ptrState.down = false;
+        if (wasTap) triggerPoke();
+      }
+
+      el.mimiHitbox.addEventListener('pointerup', endPointer);
+      el.mimiHitbox.addEventListener('pointercancel', endPointer);
+
+      let lastMotionShake = 0;
+      if (window.DeviceMotionEvent) {
+        window.addEventListener('devicemotion', (e) => {
+          const acc = e.accelerationIncludingGravity;
+          if (!acc) return;
+          const mag = Math.abs(acc.x || 0) + Math.abs(acc.y || 0) + Math.abs(acc.z || 0);
+          const now = Date.now();
+          if (mag > 32 && now - lastMotionShake > 2000) {
+            lastMotionShake = now;
+            triggerShake();
+          }
+        });
+      }
+
+      /* =========================================================
+         8. 1-Bit Monochrome Pixel Rain Canvas
+         ========================================================= */
+      let rainDrops = [];
+      let rainRaf = null;
+
+      function resizeRainCanvas() {
+        const rect = el.stage.getBoundingClientRect();
+        if (rect.width <= 0) return;
+        el.rainCanvas.width = Math.floor(rect.width);
+        el.rainCanvas.height = Math.floor(rect.height);
+        rainDrops = Array.from({ length: 30 }, () => ({
+          x: Math.random() * el.rainCanvas.width,
+          y: Math.random() * el.rainCanvas.height,
+          len: 8 + Math.random() * 10,
+          speed: 4.0 + Math.random() * 2.5,
+          alpha: 0.2 + Math.random() * 0.26
+        }));
+      }
+
+      function drawRainLoop() {
+        const ctx = el.rainCanvas.getContext('2d');
+        if (!ctx) return;
+        ctx.clearRect(0, 0, el.rainCanvas.width, el.rainCanvas.height);
+        if (!MimiAudio.isRaining) {
+          rainRaf = null;
+          return;
+        }
+        for (const d of rainDrops) {
+          ctx.fillStyle = `rgba(20, 20, 20, ${d.alpha})`;
+          const steps = Math.max(3, Math.floor(d.len / 3));
+          for (let s = 0; s < steps; s++) {
+            ctx.fillRect(Math.floor(d.x - s), Math.floor(d.y + s * 3), 2, 2);
+          }
+
+          d.x -= 0.6;
+          d.y += d.speed;
+          if (d.y > el.rainCanvas.height) {
+            d.y = -d.len;
+            d.x = Math.random() * (el.rainCanvas.width + 20);
+          }
+        }
+        rainRaf = requestAnimationFrame(drawRainLoop);
+      }
+
+      window.addEventListener('resize', resizeRainCanvas);
+
+      function toggleRain() {
+        MimiAudio.ensureCtx();
+        if (MimiAudio.isRaining) {
+          MimiAudio.stopRain();
+          el.stage.classList.remove('is-raining');
+          el.btnRain.classList.remove('is-active');
+          PixelCat.draw();
+        } else {
+          resizeRainCanvas();
+          MimiAudio.startRain();
+          el.stage.classList.add('is-raining');
+          el.btnRain.classList.add('is-active');
+          PixelCat.draw();
+          if (!rainRaf) drawRainLoop();
+          mimiSay(pickLine(LINES.rain), 'comfort', 'happy');
+        }
+      }
+
+      /* =========================================================
+         9. Focus Timer & Hardware Button State Machine
+         ========================================================= */
+      const timer = {
+        mode: 'stopwatch',
+        pomoMinutes: 25,
+        running: false,
+        elapsedSec: 0,
+        lastTickMs: 0,
+        intervalId: null,
+        sessionExpEarned: 0,
+        expCarrySec: 0
+      };
+
+      function formatTime(totalSec) {
+        const s = Math.max(0, Math.floor(totalSec));
+        return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+      }
+
+      function formatDurationLabel(totalSec) {
+        const s = Math.max(1, Math.floor(totalSec));
+        const mins = Math.floor(s / 60);
+        const rem = s % 60;
+        if (mins === 0) return `${rem} 秒`;
+        if (rem === 0) return `${mins} 分钟`;
+        return `${mins} 分 ${rem} 秒`;
+      }
+
+      function addExp(amount, silent = false) {
+        if (amount <= 0) return;
+        const beforeLv = getLevelInfo(state.mimi.xp).level;
+        state.mimi.xp += amount;
+        const afterLv = getLevelInfo(state.mimi.xp).level;
+
+        saveState();
+        renderHeaderAndMimi();
+        renderStats();
+
+        if (afterLv > beforeLv) {
+          MimiAudio.playLevelUp();
+          spawnParticle(`LV.${afterLv}`, false);
+          showToast(`mimi 升到 Lv.${afterLv} 了`);
+          mimiSay(`喵哇！本喵升到 Lv.${afterLv} 啦，谢谢你一直陪我成长。`, 'cheer', 'happy');
+        } else if (!silent) {
+          spawnParticle(`+${amount} EXP`, false);
+        }
+      }
+
+      function renderTimerUI() {
+        const isPomo = timer.mode === 'pomodoro';
+        const totalPomoSec = timer.pomoMinutes * 60;
+        const displaySec = isPomo ? Math.max(0, totalPomoSec - timer.elapsedSec) : timer.elapsedSec;
+
+        el.timerDisplay.textContent = formatTime(displaySec);
+        el.sessionExpBadge.textContent = `+${timer.sessionExpEarned} EXP`;
+
+        el.pomoProgressWrap.classList.toggle('opacity-0', !isPomo);
+        if (isPomo) {
+          const pct = Math.min(100, Math.round((timer.elapsedSec / Math.max(1, totalPomoSec)) * 100));
+          el.pomoProgressBar.style.width = `${pct}%`;
+        }
+
+        PixelCat.draw();
+
+        const isPaused = !timer.running && timer.elapsedSec > 0;
+
+        if (timer.running) {
+          el.timerStateText.textContent = isPomo ? `番茄专注中 · ${timer.pomoMinutes}分` : '正计时专注中 · 10 EXP/分';
+        } else if (isPaused) {
+          el.timerStateText.textContent = '已暂停';
+        } else {
+          el.timerStateText.textContent = isPomo ? `番茄 ${timer.pomoMinutes} 分钟 · 完成后 +15 EXP` : '正计时 · 每分钟 +10 EXP';
+        }
+
+        // Center Button B: Start / Pause / Resume
+        el.iconHwPlay.classList.toggle('hidden', timer.running);
+        el.iconHwPause.classList.toggle('hidden', !timer.running);
+        if (timer.running) {
+          el.btnHwB.className = 'tama-hw-btn w-16 h-16 bg-[#FFFFFF] text-[#141414]';
+          el.btnHwB.title = '暂停';
+          el.btnHwB.setAttribute('aria-label', '暂停');
+        } else {
+          el.btnHwB.className = 'tama-hw-btn w-16 h-16 bg-[#141414] text-[#FFFFFF]';
+          const bLabel = isPaused ? '继续专注' : '开始专注';
+          el.btnHwB.title = bLabel;
+          el.btnHwB.setAttribute('aria-label', bLabel);
+        }
+
+        // Right Button C:
+        //   running -> Settle (check icon, black filled)
+        //   paused  -> Exit/Reset (cross icon, white outlined)
+        //   idle    -> Cycle Duration (clock icon, white outlined)
+        el.iconHwCheck.classList.toggle('hidden', !timer.running);
+        el.iconHwCross.classList.toggle('hidden', !isPaused);
+        el.iconHwDuration.classList.toggle('hidden', timer.running || isPaused);
+
+        if (timer.running) {
+          el.btnHwC.className = 'tama-hw-btn w-12 h-12 bg-[#141414] text-[#FFFFFF] mt-2';
+          el.btnHwC.title = '完成结算';
+          el.btnHwC.setAttribute('aria-label', '完成结算');
+        } else if (isPaused) {
+          el.btnHwC.className = 'tama-hw-btn w-12 h-12 bg-[#FFFFFF] text-[#141414] mt-2';
+          el.btnHwC.title = '退出本次计时';
+          el.btnHwC.setAttribute('aria-label', '退出本次计时');
+        } else {
+          el.btnHwC.className = 'tama-hw-btn w-12 h-12 bg-[#FFFFFF] text-[#141414] mt-2';
+          el.btnHwC.title = '切换定时';
+          el.btnHwC.setAttribute('aria-label', '切换定时');
+        }
+      }
+
+      function tickTimer() {
+        const now = Date.now();
+        const deltaSec = Math.floor((now - timer.lastTickMs) / 1000);
+        if (deltaSec <= 0) return;
+
+        timer.lastTickMs += deltaSec * 1000;
+        timer.elapsedSec += deltaSec;
+        timer.expCarrySec += deltaSec;
+
+        const today = getDateKey();
+        if (state.mimi.todayDate !== today) {
+          state.mimi.todayDate = today;
+          state.mimi.todayFocusSeconds = 0;
+        }
+        state.mimi.todayFocusSeconds += deltaSec;
+        state.mimi.totalFocusSeconds += deltaSec;
+
+        const earned = Math.floor(timer.expCarrySec / 6);
+        if (earned > 0) {
+          timer.expCarrySec -= earned * 6;
+          timer.sessionExpEarned += earned;
+          addExp(earned, false);
+        } else {
+          saveState();
+          renderStats();
+        }
+
+        if (timer.mode === 'pomodoro' && timer.elapsedSec >= timer.pomoMinutes * 60) {
+          completeSession(true);
+          return;
+        }
+        renderTimerUI();
+      }
+
+      function startOrPauseTimer() {
+        MimiAudio.ensureCtx();
+        MimiAudio.playClick();
+        if (timer.running) {
+          clearInterval(timer.intervalId);
+          timer.intervalId = null;
+          timer.running = false;
+          renderTimerUI();
+          mimiSay('先歇口气喵，准备好了再继续，或者按右键退出。', 'comfort');
+        } else {
+          timer.running = true;
+          timer.lastTickMs = Date.now();
+          clearInterval(timer.intervalId);
+          timer.intervalId = setInterval(tickTimer, 500);
+          renderTimerUI();
+          const task = el.focusTaskInput.value.trim();
+          const msg = task
+            ? `本喵陪你一起做「${task}」。`
+            : '本喵陪你一起专注喵。';
+          mimiSay(msg, 'focus', 'happy');
+        }
+      }
+
+      function completeSession(isPomoBonus = false) {
+        clearInterval(timer.intervalId);
+        timer.intervalId = null;
+        timer.running = false;
+
+        const durationSec = Math.max(1, timer.elapsedSec);
+        const taskName = el.focusTaskInput.value.trim();
+        state.mimi.sessionsCount = (state.mimi.sessionsCount || 0) + 1;
+
+        let bonus = 0;
+        if (isPomoBonus) {
+          bonus = 15;
+          addExp(bonus, false);
+          MimiAudio.playTimerDone();
+        } else {
+          MimiAudio.playCheckIn();
+        }
+
+        const totalEarned = timer.sessionExpEarned + bonus;
+        const now = new Date();
+        state.focusHistory.unshift({
+          id: 'fh-' + Date.now(),
+          task: taskName || '',
+          mode: timer.mode,
+          durationSec,
+          exp: totalEarned,
+          date: getDateKey(now),
+          time: getTimeStr(now)
+        });
+        if (state.focusHistory.length > 200) state.focusHistory.pop();
+
+        timer.elapsedSec = 0;
+        timer.sessionExpEarned = 0;
+        timer.expCarrySec = 0;
+
+        saveState();
+        renderTimerUI();
+        renderStats();
+
+        const cheerMsg = isPomoBonus
+          ? `番茄钟完成啦喵，额外奖励 +${bonus} EXP，伸个懒腰吧。`
+          : `结算完成，专注了 ${formatDurationLabel(durationSec)}，收获 +${totalEarned} EXP。`;
+        mimiSay(cheerMsg, 'cheer', 'happy');
+        showToast(`已记入记录：+${totalEarned} EXP`);
+      }
+
+      function exitTimer() {
+        MimiAudio.playClick();
+        clearInterval(timer.intervalId);
+        timer.intervalId = null;
+        timer.running = false;
+        timer.elapsedSec = 0;
+        timer.sessionExpEarned = 0;
+        timer.expCarrySec = 0;
+        renderTimerUI();
+        mimiSay('好呀，先退出这次计时，随时重新开始喵。', 'normal');
+      }
+
+      function switchTimerMode(mode) {
+        if (timer.running || timer.elapsedSec > 0) {
+          showToast('请先结算或退出当前计时');
+          return;
+        }
+        MimiAudio.playClick();
+        timer.mode = mode;
+        timer.elapsedSec = 0;
+        timer.sessionExpEarned = 0;
+        timer.expCarrySec = 0;
+
+        const isPomo = mode === 'pomodoro';
+        el.modeStopwatch.className = isPomo
+          ? 'px-2.5 py-0.5 rounded-sm bg-transparent text-[#141414]/65 hover:text-[#141414] font-bold cursor-pointer transition-colors duration-150'
+          : 'px-2.5 py-0.5 rounded-sm bg-[#141414] text-white font-bold cursor-pointer transition-colors duration-150';
+        el.modePomodoro.className = isPomo
+          ? 'px-2.5 py-0.5 rounded-sm bg-[#141414] text-white font-bold cursor-pointer transition-colors duration-150'
+          : 'px-2.5 py-0.5 rounded-sm bg-transparent text-[#141414]/65 hover:text-[#141414] font-bold cursor-pointer transition-colors duration-150';
+
+        el.pomoPresets.classList.toggle('opacity-0', !isPomo);
+        el.pomoPresets.classList.toggle('pointer-events-none', !isPomo);
+        renderTimerUI();
+      }
+
+      /* =========================================================
+         10. Archive & Records Rendering
+         ========================================================= */
+      function buildBubblePairHtml(item) {
+        return `
+          <div class="flex flex-col gap-2">
+            <div class="flex justify-end">
+              <div class="max-w-[86%] flex flex-col items-end">
+                <div class="bubble-user px-3 py-1.5 text-xs leading-relaxed break-words">
+                  ${escapeHtml(item.text)}
+                </div>
+                <span class="text-[10px] text-[#666666] font-mono-lcd mt-1 mr-1">${escapeHtml(item.time)}</span>
+              </div>
+            </div>
+            <div class="flex items-start gap-2">
+              <div class="w-5 h-5 rounded-full border border-[#141414] bg-white flex items-center justify-center shrink-0 mt-0.5 text-[10px] font-bold text-[#141414]">m</div>
+              <div class="bubble-mimi px-3 py-1.5 text-xs leading-relaxed max-w-[86%] break-words">
+                ${escapeHtml(item.reply)}
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      function renderThoughtArchive() {
+        const q = (el.archiveSearch.value || '').trim().toLowerCase();
+        const filtered = state.thoughts.filter(item => {
+          if (!q) return true;
+          return item.text.toLowerCase().includes(q) || item.reply.toLowerCase().includes(q);
+        });
+
+        if (filtered.length === 0) {
+          el.archiveList.innerHTML = `
+            <div class="text-center py-12 text-xs text-[#666666]">
+              ${state.thoughts.length === 0 ? '还没有杂念记录，按左下角气泡键随时发给 mimi。' : '没有匹配的历史杂念。'}
+            </div>
+          `;
+          return;
+        }
+
+        const groups = {};
+        filtered.forEach(item => {
+          const d = item.date || getDateKey();
+          if (!groups[d]) groups[d] = [];
+          groups[d].push(item);
+        });
+
+        const sortedDates = Object.keys(groups).sort((a, b) => b.localeCompare(a));
+        const today = getDateKey();
+
+        el.archiveList.innerHTML = sortedDates.map(dateKey => {
+          const label = dateKey === today ? `${dateKey} · 今天` : dateKey;
+          const itemsHtml = groups[dateKey].map(buildBubblePairHtml).join('');
+          return `
+            <div class="flex flex-col gap-3">
+              <div class="text-xs font-mono-lcd text-[#666666]">${escapeHtml(label)}</div>
+              <div class="flex flex-col gap-3.5 pl-2.5 border-l border-dashed border-[#141414]/20">
+                ${itemsHtml}
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      function renderFocusHistory() {
+        renderStats();
+        el.historyCountLabel.textContent = `共 ${state.focusHistory.length} 条`;
+
+        if (state.focusHistory.length === 0) {
+          el.focusHistoryList.innerHTML = `
+            <div class="text-center py-12 text-xs text-[#666666]">
+              还没有专注记录。完成一次计时并结算后，会出现在这里。
+            </div>
+          `;
+          return;
+        }
+
+        el.focusHistoryList.innerHTML = state.focusHistory.map(item => {
+          const modeLabel = item.mode === 'pomodoro' ? '番茄钟' : '正计时';
+          const taskTitle = item.task ? escapeHtml(item.task) : '自由专注';
+          const isUntasked = !item.task;
+          return `
+            <div class="py-3 flex items-center justify-between gap-3">
+              <div class="min-w-0">
+                <div class="flex items-center gap-2 flex-wrap">
+                  <span class="text-sm font-semibold ${isUntasked ? 'text-[#666666]' : 'text-[#141414]'} truncate">${taskTitle}</span>
+                  <span class="text-[11px] text-[#666666]">${modeLabel}</span>
+                </div>
+                <div class="text-[11px] text-[#666666] font-mono-lcd mt-0.5">
+                  ${escapeHtml(item.date)} ${escapeHtml(item.time)}
+                </div>
+              </div>
+              <div class="text-right shrink-0">
+                <div class="text-sm font-mono-lcd font-medium text-[#141414]">${formatDurationLabel(item.durationSec)}</div>
+                <div class="text-[11px] font-mono-lcd font-semibold text-[#141414]">+${item.exp} EXP</div>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      /* =========================================================
+         11. Header & Audio UI
+         ========================================================= */
+      function renderHeaderAndMimi() {
+        const info = getLevelInfo(state.mimi.xp);
+        el.levelBadge.textContent = `LV.${info.level}`;
+        el.xpBar.style.width = `${info.pct}%`;
+        el.xpText.textContent = `${info.currentXp}/${info.neededXp}`;
+        PixelCat.draw();
+      }
+
+      function renderStats() {
+        const todayMins = Math.floor((state.mimi.todayFocusSeconds || 0) / 60);
+        el.todayMinsPill.textContent = todayMins;
+        el.statTodayMins.textContent = todayMins;
+        el.statSessions.textContent = state.mimi.sessionsCount || 0;
+        el.statTotalExp.textContent = Math.floor(state.mimi.xp || 0);
+      }
+
+      function renderVoiceToggle() {
+        const on = state.settings.voiceEnabled;
+        el.btnVoice.classList.toggle('is-active', on);
+        el.voiceWave1.classList.toggle('hidden', !on);
+        el.voiceWave2.classList.toggle('hidden', !on);
+      }
+
+      /* =========================================================
+         12. Event Wiring
+         ========================================================= */
+      el.btnBrandHome.addEventListener('click', () => showView('main'));
+      el.btnOpenRecords.addEventListener('click', () => showView(currentView === 'records' ? 'main' : 'records'));
+      el.btnOpenArchive.addEventListener('click', () => showView(currentView === 'archive' ? 'main' : 'archive'));
+      el.btnRecordsBack.addEventListener('click', () => showView('main'));
+      el.btnArchiveBack.addEventListener('click', () => showView('main'));
+
+      el.btnRain.addEventListener('click', toggleRain);
+
+      el.btnVoice.addEventListener('click', () => {
+        MimiAudio.ensureCtx();
+        state.settings.voiceEnabled = !state.settings.voiceEnabled;
+        saveState();
+        renderVoiceToggle();
+        if (state.settings.voiceEnabled) {
+          mimiSay('哔哩吧啦，本喵又能发出声音啦。', 'happy', 'happy');
+        } else {
+          MimiAudio.stopSpeech();
+        }
+      });
+
+      el.focusTaskInput.value = state.currentTask || '';
+      el.focusTaskInput.addEventListener('input', (e) => {
+        state.currentTask = e.target.value;
+        saveState();
+      });
+
+      el.modeStopwatch.addEventListener('click', () => switchTimerMode('stopwatch'));
+      el.modePomodoro.addEventListener('click', () => switchTimerMode('pomodoro'));
+
+      const POMO_OPTIONS = [15, 25, 45, 5];
+
+      function selectPomoDuration(mins) {
+        timer.pomoMinutes = mins;
+        timer.elapsedSec = 0;
+        document.querySelectorAll('.pomo-preset-btn').forEach(b => {
+          const active = parseInt(b.dataset.pomo, 10) === mins;
+          b.className = active
+            ? 'pomo-preset-btn px-1.5 py-0.5 rounded-sm text-[10px] bg-[#141414]/15 text-[#141414] font-bold cursor-pointer transition-colors duration-150'
+            : 'pomo-preset-btn px-1.5 py-0.5 rounded-sm text-[10px] text-[#141414]/65 hover:text-[#141414] font-bold cursor-pointer transition-colors duration-150';
+        });
+        renderTimerUI();
+      }
+
+      document.querySelectorAll('.pomo-preset-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          if (timer.running || timer.elapsedSec > 0) {
+            showToast('请先结算或退出当前计时');
+            return;
+          }
+          MimiAudio.playClick();
+          selectPomoDuration(parseInt(btn.dataset.pomo, 10) || 25);
+        });
+      });
+
+      // Physical Buttons A / B / C
+      // Left A: ALWAYS Send Message
+      el.btnHwA.addEventListener('click', () => {
+        MimiAudio.ensureCtx();
+        MimiAudio.playClick();
+        toggleMsgDrawer();
+      });
+
+      // Center B: Start / Pause / Resume
+      el.btnHwB.addEventListener('click', startOrPauseTimer);
+
+      // Right C: Settle (when running) / Exit (when paused) / Cycle Duration (when idle)
+      el.btnHwC.addEventListener('click', () => {
+        if (timer.running) {
+          completeSession(false);
+        } else if (timer.elapsedSec > 0) {
+          exitTimer();
+        } else {
+          if (timer.mode !== 'pomodoro') {
+            switchTimerMode('pomodoro');
+          } else {
+            MimiAudio.playClick();
+            const idx = POMO_OPTIONS.indexOf(timer.pomoMinutes);
+            selectPomoDuration(POMO_OPTIONS[(idx + 1) % POMO_OPTIONS.length]);
+          }
+        }
+      });
+
+      // Quick Message Submit -> Save to archive + Reply directly in on-screen speech bubble
+      el.btnCloseMsg.addEventListener('click', () => toggleMsgDrawer(false));
+
+      el.thoughtInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') toggleMsgDrawer(false);
+      });
+
+      el.thoughtForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        MimiAudio.ensureCtx();
+        const text = el.thoughtInput.value.trim();
+        if (!text) return;
+
+        const reply = generateThoughtReply(text);
+        const now = new Date();
+        state.thoughts.push({
+          id: 'th-' + Date.now(),
+          text,
+          reply,
+          date: getDateKey(now),
+          time: getTimeStr(now)
+        });
+        if (state.thoughts.length > 500) state.thoughts.shift();
+
+        el.thoughtInput.value = '';
+        saveState();
+        toggleMsgDrawer(false);
+
+        setCatMotion('cat-poke', 380);
+        mimiSay(reply, 'comfort', 'happy');
+      });
+
+      el.archiveSearch.addEventListener('input', renderThoughtArchive);
+
+      /* =========================================================
+         13. Init
+         ========================================================= */
+      renderHeaderAndMimi();
+      renderVoiceToggle();
+      renderStats();
+      renderTimerUI();
+      resizeRainCanvas();
+      PixelCat.draw();
+    })();
+  </script>
+</body>
+</html>
