@@ -40,7 +40,7 @@
       image-rendering: crisp-edges;
     }
 
-    /* Pure fluid mobile-first container (no fixed aspect ratio) */
+    /* Full-bleed on mobile, crisp monochrome phone frame on desktop */
     .phone-shell {
       background: var(--paper);
       border-color: var(--ink);
@@ -48,8 +48,9 @@
 
     @media (min-width: 640px) {
       .phone-shell {
-        border-left: 2px solid var(--ink);
-        border-right: 2px solid var(--ink);
+        border: 2px solid var(--ink);
+        border-radius: 36px;
+        box-shadow: 5px 5px 0 var(--ink);
       }
     }
 
@@ -118,8 +119,15 @@
       position: relative;
       background: #FFFFFF;
       border: 1.5px solid var(--ink);
-      border-radius: 8px;
+      border-radius: 10px;
       box-shadow: 2px 2px 0 rgba(20, 20, 20, 0.16);
+      transition: opacity 0.35s ease, transform 0.35s ease;
+    }
+
+    .lcd-speech.is-hidden {
+      opacity: 0;
+      transform: translateY(4px);
+      pointer-events: none;
     }
 
     .lcd-speech::after {
@@ -251,10 +259,10 @@
     }
   </style>
 </head>
-<body class="antialiased selection:bg-[#141414] selection:text-white flex items-stretch justify-center min-h-[100dvh]">
+<body class="antialiased selection:bg-[#141414] selection:text-white flex items-stretch sm:items-center justify-center min-h-[100dvh] sm:py-6 sm:px-4">
 
-  <!-- Entire App inside a Fluid Mobile-First Monochrome Layout -->
-  <div class="phone-shell w-full sm:max-w-[440px] min-h-[100dvh] flex flex-col px-4 pt-3.5 pb-5 relative">
+  <!-- Entire App: Full-bleed on phone, framed handheld on desktop -->
+  <div class="phone-shell w-full sm:max-w-[400px] min-h-[100dvh] sm:min-h-[680px] sm:h-[min(820px,90dvh)] flex flex-col px-4 pt-3.5 pb-5 relative">
 
     <!-- Compact Top Bar -->
     <header class="flex items-center justify-between gap-2 pb-3 shrink-0">
@@ -327,17 +335,17 @@
 
         <!-- Bottom of LCD: Focus Timer + Current Task -->
         <div class="relative z-10 pt-2.5 border-t border-dashed border-[#141414]/25 flex flex-col items-center gap-1.5 shrink-0">
-          <!-- Mode Switch + Fixed-height Preset Slot -->
+          <!-- Mode Switch + Fixed-height Preset Slot (Rounder pills, lighter duration highlight) -->
           <div class="flex flex-col items-center gap-1 text-[11px] font-mono-lcd">
-            <div class="inline-flex items-center p-0.5 rounded bg-[#141414]/10">
-              <button id="mode-stopwatch" type="button" class="px-2.5 py-0.5 rounded-sm bg-[#141414] text-white font-bold cursor-pointer transition-colors duration-150">正计时</button>
-              <button id="mode-pomodoro" type="button" class="px-2.5 py-0.5 rounded-sm bg-transparent text-[#141414]/65 hover:text-[#141414] font-bold cursor-pointer transition-colors duration-150">番茄钟</button>
+            <div class="inline-flex items-center p-0.5 rounded-lg bg-[#141414]/[0.08]">
+              <button id="mode-stopwatch" type="button" class="px-2.5 py-0.5 rounded-md bg-[#141414] text-white font-bold cursor-pointer transition-colors duration-150">正计时</button>
+              <button id="mode-pomodoro" type="button" class="px-2.5 py-0.5 rounded-md bg-transparent text-[#141414]/65 hover:text-[#141414] font-bold cursor-pointer transition-colors duration-150">番茄钟</button>
             </div>
             <div id="pomo-presets" class="flex items-center justify-center gap-1.5 h-5 opacity-0 pointer-events-none transition-opacity duration-150">
-              <button type="button" data-pomo="15" class="pomo-preset-btn px-1.5 py-0.5 rounded-sm text-[10px] text-[#141414]/65 hover:text-[#141414] font-bold cursor-pointer transition-colors duration-150">15分</button>
-              <button type="button" data-pomo="25" class="pomo-preset-btn px-1.5 py-0.5 rounded-sm text-[10px] bg-[#141414]/15 text-[#141414] font-bold cursor-pointer transition-colors duration-150">25分</button>
-              <button type="button" data-pomo="45" class="pomo-preset-btn px-1.5 py-0.5 rounded-sm text-[10px] text-[#141414]/65 hover:text-[#141414] font-bold cursor-pointer transition-colors duration-150">45分</button>
-              <button type="button" data-pomo="5" class="pomo-preset-btn px-1.5 py-0.5 rounded-sm text-[10px] text-[#141414]/65 hover:text-[#141414] font-bold cursor-pointer transition-colors duration-150">5分</button>
+              <button type="button" data-pomo="15" class="pomo-preset-btn px-2 py-0.5 rounded-md text-[10px] text-[#141414]/60 hover:text-[#141414] font-bold cursor-pointer transition-colors duration-150">15分</button>
+              <button type="button" data-pomo="25" class="pomo-preset-btn px-2 py-0.5 rounded-md text-[10px] bg-[#141414]/[0.09] text-[#141414] font-bold cursor-pointer transition-colors duration-150">25分</button>
+              <button type="button" data-pomo="45" class="pomo-preset-btn px-2 py-0.5 rounded-md text-[10px] text-[#141414]/60 hover:text-[#141414] font-bold cursor-pointer transition-colors duration-150">45分</button>
+              <button type="button" data-pomo="5" class="pomo-preset-btn px-2 py-0.5 rounded-md text-[10px] text-[#141414]/60 hover:text-[#141414] font-bold cursor-pointer transition-colors duration-150">5分</button>
             </div>
           </div>
 
@@ -1204,6 +1212,14 @@
          7. Cat Expression & Interactions
          ========================================================= */
       let expressionResetTimer = null;
+      let bubbleHideTimer = null;
+
+      function scheduleBubbleHide(ms = 4800) {
+        clearTimeout(bubbleHideTimer);
+        bubbleHideTimer = setTimeout(() => {
+          el.speechBubble.classList.add('is-hidden');
+        }, ms);
+      }
 
       function setCatMotion(cls, durationMs = 0) {
         el.catCanvas.classList.remove('cat-poke', 'cat-shake', 'cat-pet');
@@ -1215,7 +1231,7 @@
       }
 
       function mimiSay(text, mood = 'normal', eyeMode = null) {
-        el.speechBubble.classList.remove('bubble-pop');
+        el.speechBubble.classList.remove('is-hidden', 'bubble-pop');
         void el.speechBubble.offsetWidth;
         el.speechBubble.classList.add('bubble-pop');
         el.speechText.textContent = text;
@@ -1231,6 +1247,8 @@
         }
 
         MimiAudio.speak(text, mood);
+        const holdMs = Math.min(7000, Math.max(4200, text.length * 140 + 2400));
+        scheduleBubbleHide(holdMs);
       }
 
       function triggerPoke() {
@@ -1617,11 +1635,11 @@
 
         const isPomo = mode === 'pomodoro';
         el.modeStopwatch.className = isPomo
-          ? 'px-2.5 py-0.5 rounded-sm bg-transparent text-[#141414]/65 hover:text-[#141414] font-bold cursor-pointer transition-colors duration-150'
-          : 'px-2.5 py-0.5 rounded-sm bg-[#141414] text-white font-bold cursor-pointer transition-colors duration-150';
+          ? 'px-2.5 py-0.5 rounded-md bg-transparent text-[#141414]/65 hover:text-[#141414] font-bold cursor-pointer transition-colors duration-150'
+          : 'px-2.5 py-0.5 rounded-md bg-[#141414] text-white font-bold cursor-pointer transition-colors duration-150';
         el.modePomodoro.className = isPomo
-          ? 'px-2.5 py-0.5 rounded-sm bg-[#141414] text-white font-bold cursor-pointer transition-colors duration-150'
-          : 'px-2.5 py-0.5 rounded-sm bg-transparent text-[#141414]/65 hover:text-[#141414] font-bold cursor-pointer transition-colors duration-150';
+          ? 'px-2.5 py-0.5 rounded-md bg-[#141414] text-white font-bold cursor-pointer transition-colors duration-150'
+          : 'px-2.5 py-0.5 rounded-md bg-transparent text-[#141414]/65 hover:text-[#141414] font-bold cursor-pointer transition-colors duration-150';
 
         el.pomoPresets.classList.toggle('opacity-0', !isPomo);
         el.pomoPresets.classList.toggle('pointer-events-none', !isPomo);
@@ -1795,8 +1813,8 @@
         document.querySelectorAll('.pomo-preset-btn').forEach(b => {
           const active = parseInt(b.dataset.pomo, 10) === mins;
           b.className = active
-            ? 'pomo-preset-btn px-1.5 py-0.5 rounded-sm text-[10px] bg-[#141414]/15 text-[#141414] font-bold cursor-pointer transition-colors duration-150'
-            : 'pomo-preset-btn px-1.5 py-0.5 rounded-sm text-[10px] text-[#141414]/65 hover:text-[#141414] font-bold cursor-pointer transition-colors duration-150';
+            ? 'pomo-preset-btn px-2 py-0.5 rounded-md text-[10px] bg-[#141414]/[0.09] text-[#141414] font-bold cursor-pointer transition-colors duration-150'
+            : 'pomo-preset-btn px-2 py-0.5 rounded-md text-[10px] text-[#141414]/60 hover:text-[#141414] font-bold cursor-pointer transition-colors duration-150';
         });
         renderTimerUI();
       }
@@ -1875,6 +1893,46 @@
       el.archiveSearch.addEventListener('input', renderThoughtArchive);
 
       /* =========================================================
+         12.5 Keyboard Shortcuts (Left/Center/Right Buttons + Quick Msg)
+         ========================================================= */
+      document.addEventListener('keydown', (e) => {
+        const tag = (e.target && e.target.tagName) || '';
+        const isTyping = tag === 'INPUT' || tag === 'TEXTAREA' || (e.target && e.target.isContentEditable);
+
+        if (e.key === 'Escape') {
+          if (!el.msgDrawer.classList.contains('hidden')) {
+            toggleMsgDrawer(false);
+            return;
+          }
+          if (isTyping) {
+            e.target.blur();
+            return;
+          }
+          if (currentView !== 'main') {
+            showView('main');
+          }
+          return;
+        }
+
+        if (isTyping || e.metaKey || e.ctrlKey || e.altKey) return;
+        if (currentView !== 'main') return;
+
+        if (e.code === 'Space') {
+          e.preventDefault();
+          el.btnHwB.click();
+        } else if (e.key === 'ArrowLeft' || e.key === '/' || e.key.toLowerCase() === 'm') {
+          e.preventDefault();
+          el.btnHwA.click();
+        } else if (e.key === 'ArrowRight' || e.key.toLowerCase() === 's') {
+          e.preventDefault();
+          el.btnHwC.click();
+        } else if (e.key.toLowerCase() === 'r') {
+          e.preventDefault();
+          toggleRain();
+        }
+      });
+
+      /* =========================================================
          13. Init
          ========================================================= */
       renderHeaderAndMimi();
@@ -1883,6 +1941,7 @@
       renderTimerUI();
       resizeRainCanvas();
       PixelCat.draw();
+      scheduleBubbleHide(5000);
     })();
   </script>
 </body>
