@@ -565,8 +565,14 @@
         </div>
       </form>
 
+      <!-- Canonical Weekly Summary Strip -->
+      <div id="habits-summary" class="mt-3 pb-2.5 border-b border-dashed border-[#141414]/20 flex items-center justify-between text-[11px] font-mono-lcd text-[#666666] shrink-0">
+        <span id="habits-week-range">本周</span>
+        <span>今日 <strong id="habits-today-total" class="text-[#141414]">0</strong> · 周达标 <strong id="habits-weekly-done" class="text-[#141414]">0/0</strong></span>
+      </div>
+
       <!-- Habits List -->
-      <div id="habits-list" class="flex-1 overflow-y-auto soft-scroll py-3.5 flex flex-col gap-3 pr-0.5">
+      <div id="habits-list" class="flex-1 overflow-y-auto soft-scroll py-3 flex flex-col gap-3 pr-0.5">
         <!-- Rendered by JS -->
       </div>
     </section>
@@ -595,18 +601,54 @@
         return `${String(dateObj.getHours()).padStart(2, '0')}:${String(dateObj.getMinutes()).padStart(2, '0')}`;
       }
 
-      // Monday-based week start date key (YYYY-MM-DD)
-      function getWeekStartKey(dateObj = new Date()) {
-        const d = new Date(dateObj.getFullYear(), dateObj.getMonth(), dateObj.getDate());
-        const day = d.getDay();
-        const diff = (day === 0 ? -6 : 1 - day);
-        d.setDate(d.getDate() + diff);
-        return getDateKey(d);
+      // Monday-based current week (7 days: 一..日)
+      function getCurrentWeekDays(refDate = new Date()) {
+        const base = new Date(refDate.getFullYear(), refDate.getMonth(), refDate.getDate());
+        const day = base.getDay();
+        const mondayOffset = (day === 0 ? -6 : 1 - day);
+        base.setDate(base.getDate() + mondayOffset);
+        const labels = ['一', '二', '三', '四', '五', '六', '日'];
+        const todayKey = getDateKey(refDate);
+        const days = [];
+        for (let i = 0; i < 7; i++) {
+          const d = new Date(base.getFullYear(), base.getMonth(), base.getDate() + i);
+          const key = getDateKey(d);
+          days.push({
+            key,
+            label: labels[i],
+            shortDate: `${String(d.getMonth() + 1).padStart(2, '0')}/${String(d.getDate()).padStart(2, '0')}`,
+            isToday: key === todayKey,
+            isFuture: key > todayKey
+          });
+        }
+        return days;
+      }
+
+      function normalizeHabit(hb) {
+        const out = {
+          id: hb.id || ('hb-' + Date.now()),
+          name: hb.name || '习惯',
+          type: hb.type === 'free' ? 'free' : 'weekly',
+          targetPerWeek: hb.type === 'weekly' ? Math.max(1, Math.min(7, Number(hb.targetPerWeek) || 3)) : 0,
+          records: (hb.records && typeof hb.records === 'object' && !Array.isArray(hb.records)) ? Object.assign({}, hb.records) : {}
+        };
+        // Migrate legacy logs array cleanly
+        if (Array.isArray(hb.logs) && hb.logs.length > 0 && Object.keys(out.records).length === 0) {
+          hb.logs.forEach(entry => {
+            if (!entry || !entry.date) return;
+            if (out.type === 'weekly') {
+              out.records[entry.date] = 1;
+            } else {
+              out.records[entry.date] = (out.records[entry.date] || 0) + 1;
+            }
+          });
+        }
+        return out;
       }
 
       const DEFAULT_HABITS = [
-        { id: 'hb-weekly-1', name: '运动舒展', type: 'weekly', targetPerWeek: 3, logs: [] },
-        { id: 'hb-free-1', name: '随手记录', type: 'free', targetPerWeek: 0, logs: [] }
+        { id: 'hb-weekly-1', name: '运动舒展', type: 'weekly', targetPerWeek: 3, records: {} },
+        { id: 'hb-free-1', name: '随手记录', type: 'free', targetPerWeek: 0, records: {} }
       ];
 
       const DEFAULT_STATE = {
@@ -637,7 +679,7 @@
             currentTask: typeof parsed.currentTask === 'string' ? parsed.currentTask : '',
             focusHistory: Array.isArray(parsed.focusHistory) ? parsed.focusHistory : [],
             thoughts: Array.isArray(parsed.thoughts) ? parsed.thoughts : [],
-            habits: Array.isArray(parsed.habits) ? parsed.habits : JSON.parse(JSON.stringify(DEFAULT_HABITS))
+            habits: Array.isArray(parsed.habits) ? parsed.habits.map(normalizeHabit) : JSON.parse(JSON.stringify(DEFAULT_HABITS))
           };
           const today = getDateKey();
           if (merged.mimi.todayDate !== today) {
@@ -1226,6 +1268,9 @@
         btnTargetInc: document.getElementById('btn-target-inc'),
         newHabitTargetVal: document.getElementById('new-habit-target-val'),
         btnCancelAddHabit: document.getElementById('btn-cancel-add-habit'),
+        habitsWeekRange: document.getElementById('habits-week-range'),
+        habitsTodayTotal: document.getElementById('habits-today-total'),
+        habitsWeeklyDone: document.getElementById('habits-weekly-done'),
         habitsList: document.getElementById('habits-list'),
         toastArea: document.getElementById('toast-area')
       };
@@ -1532,21 +1577,21 @@
       }
 
       function addExp(amount, silent = false) {
-        if (amount <= 0) return;
+        if (!amount) return;
         const beforeLv = getLevelInfo(state.mimi.xp).level;
-        state.mimi.xp += amount;
+        state.mimi.xp = Math.max(0, state.mimi.xp + amount);
         const afterLv = getLevelInfo(state.mimi.xp).level;
 
         saveState();
         renderHeaderAndMimi();
         renderStats();
 
-        if (afterLv > beforeLv) {
+        if (amount > 0 && afterLv > beforeLv) {
           MimiAudio.playLevelUp();
           spawnParticle(`LV.${afterLv}`, false);
           showToast(`mimi 升到 Lv.${afterLv} 了`);
           mimiSay(`喵哇！本喵升到 Lv.${afterLv} 啦，谢谢你一直陪我成长。`, 'cheer', 'happy');
-        } else if (!silent) {
+        } else if (amount > 0 && !silent) {
           spawnParticle(`+${amount} EXP`, false);
         }
       }
@@ -1855,23 +1900,49 @@
       }
 
       /* =========================================================
-         10.5 Habits Rendering & Actions (每周X次 + 自由++)
+         10.5 Canonical Habits System (Weekly X/7-Day Grid + Free ++)
          ========================================================= */
       let newHabitType = 'weekly';
       let newHabitTarget = 3;
       let pendingDeleteHabitId = null;
 
-      function getHabitWeekCount(habit) {
-        const weekStart = getWeekStartKey();
-        return (habit.logs || []).filter(entry => entry.week === weekStart).length;
-      }
-
-      function getHabitTodayCount(habit) {
-        const today = getDateKey();
-        return (habit.logs || []).filter(entry => entry.date === today).length;
+      function getHabitStats(hb, weekDays) {
+        const recs = hb.records || {};
+        const todayKey = getDateKey();
+        let weekSum = 0;
+        weekDays.forEach(d => {
+          const val = Number(recs[d.key] || 0);
+          weekSum += hb.type === 'weekly' ? (val > 0 ? 1 : 0) : val;
+        });
+        let totalSum = 0;
+        Object.keys(recs).forEach(k => {
+          const val = Number(recs[k] || 0);
+          totalSum += hb.type === 'weekly' ? (val > 0 ? 1 : 0) : val;
+        });
+        const todayVal = Number(recs[todayKey] || 0);
+        return { weekSum, totalSum, todayVal };
       }
 
       function renderHabits() {
+        const weekDays = getCurrentWeekDays();
+        el.habitsWeekRange.textContent = `本周 ${weekDays[0].shortDate}–${weekDays[6].shortDate}`;
+
+        let todayTotal = 0;
+        let weeklyHabitsTotal = 0;
+        let weeklyHabitsReached = 0;
+
+        (state.habits || []).forEach(hb => {
+          const st = getHabitStats(hb, weekDays);
+          todayTotal += hb.type === 'weekly' ? (st.todayVal > 0 ? 1 : 0) : st.todayVal;
+          if (hb.type === 'weekly') {
+            weeklyHabitsTotal++;
+            if (st.weekSum >= Math.max(1, hb.targetPerWeek || 3)) weeklyHabitsReached++;
+          }
+        });
+
+        el.habitsTodayTotal.textContent = todayTotal;
+        el.habitsWeeklyDone.textContent = `${weeklyHabitsReached}/${weeklyHabitsTotal}`;
+
         if (!state.habits || state.habits.length === 0) {
           el.habitsList.innerHTML = `
             <div class="text-center py-12 text-xs text-[#666666]">
@@ -1883,6 +1954,8 @@
 
         el.habitsList.innerHTML = state.habits.map(hb => {
           const isWeekly = hb.type === 'weekly';
+          const st = getHabitStats(hb, weekDays);
+          const recs = hb.records || {};
           const isDelConfirm = pendingDeleteHabitId === hb.id;
           const delLabel = isDelConfirm ? '确认?' : '×';
           const delCls = isDelConfirm
@@ -1890,54 +1963,78 @@
             : 'text-xs text-[#666666] hover:text-[#141414] px-1 cursor-pointer bg-transparent border-0';
 
           if (isWeekly) {
-            const target = Math.max(1, hb.targetPerWeek || 3);
-            const weekCount = getHabitWeekCount(hb);
-            const reached = weekCount >= target;
-            const blocks = Array.from({ length: target }, (_, i) => {
-              const filled = i < weekCount;
-              return `<span class="flex-1 h-2 rounded-sm border border-[#141414] ${filled ? 'bg-[#141414]' : 'bg-white'}"></span>`;
+            const target = Math.max(1, Math.min(7, hb.targetPerWeek || 3));
+            const reached = st.weekSum >= target;
+            const doneToday = st.todayVal > 0;
+
+            const dayCells = weekDays.map(d => {
+              const checked = Number(recs[d.key] || 0) > 0;
+              const ringCls = d.isToday ? 'border-[#141414] border-[1.5px]' : 'border-[#141414]/30 border';
+              const fillCls = checked ? 'bg-[#141414] text-white border-[#141414]' : 'bg-white text-[#666666]';
+              const futureCls = d.isFuture ? 'opacity-35 pointer-events-none' : 'cursor-pointer hover:border-[#141414]';
+              return `
+                <button type="button" data-haction="toggle-day" data-id="${hb.id}" data-date="${d.key}" class="flex-1 flex flex-col items-center gap-0.5 py-1 rounded-md ${ringCls} ${fillCls} ${futureCls} transition-colors" title="${d.key}">
+                  <span class="text-[10px] font-bold leading-none">${d.label}</span>
+                  <span class="text-[9px] font-mono-lcd leading-none mt-0.5">${checked ? '✓' : '·'}</span>
+                </button>
+              `;
             }).join('');
 
             return `
               <div class="p-3 rounded-lg border-[1.5px] border-[#141414] bg-[#F4F5F0] flex flex-col gap-2.5">
                 <div class="flex items-center justify-between gap-2">
                   <div class="min-w-0">
-                    <div class="flex items-center gap-2">
+                    <div class="flex items-center gap-1.5 flex-wrap">
                       <span class="text-sm font-bold text-[#141414] truncate">${escapeHtml(hb.name)}</span>
-                      <span class="text-[10px] font-mono-lcd px-1.5 py-0.5 rounded-md bg-[#141414]/[0.08] text-[#141414]">每周 ${target} 次</span>
+                      <span class="text-[10px] font-mono-lcd px-1.5 py-0.5 rounded-md ${reached ? 'bg-[#141414] text-white' : 'bg-[#141414]/[0.08] text-[#141414]'}">
+                        ${st.weekSum}/${target} 周${reached ? ' 达标' : ''}
+                      </span>
                     </div>
+                    <div class="text-[10px] font-mono-lcd text-[#666666] mt-0.5">累计 ${st.totalSum} 天</div>
                   </div>
                   <div class="flex items-center gap-1.5 shrink-0">
-                    ${weekCount > 0 ? `<button type="button" data-haction="dec" data-id="${hb.id}" class="w-6 h-6 rounded-md border border-[#141414]/35 bg-white text-xs font-bold text-[#666666] hover:text-[#141414] cursor-pointer" title="撤回一次">-</button>` : ''}
-                    <button type="button" data-haction="inc" data-id="${hb.id}" class="px-2.5 py-1 rounded-md border-[1.5px] border-[#141414] ${reached ? 'bg-white text-[#141414]' : 'bg-[#141414] text-white'} text-xs font-mono-lcd font-bold cursor-pointer transition-colors">+1</button>
+                    <button type="button" data-haction="toggle-today" data-id="${hb.id}" class="px-2.5 py-1 rounded-md border-[1.5px] border-[#141414] ${doneToday ? 'bg-white text-[#141414]' : 'bg-[#141414] text-white'} text-xs font-semibold cursor-pointer transition-colors">
+                      ${doneToday ? '已打卡' : '打卡'}
+                    </button>
                     <button type="button" data-haction="del" data-id="${hb.id}" class="${delCls}" title="删除习惯">${delLabel}</button>
                   </div>
                 </div>
-                <div class="flex items-center gap-2">
-                  <div class="flex-1 flex items-center gap-1">${blocks}</div>
-                  <span class="text-[11px] font-mono-lcd font-semibold text-[#141414] shrink-0">${weekCount}/${target}</span>
-                </div>
+                <div class="flex items-center gap-1">${dayCells}</div>
               </div>
             `;
           } else {
-            const todayCount = getHabitTodayCount(hb);
-            const totalCount = (hb.logs || []).length;
+            const dayCells = weekDays.map(d => {
+              const cnt = Number(recs[d.key] || 0);
+              const hasVal = cnt > 0;
+              const ringCls = d.isToday ? 'border-[#141414] border-[1.5px]' : 'border-[#141414]/25 border';
+              const fillCls = hasVal ? 'bg-[#141414]/[0.1] text-[#141414]' : 'bg-[#F4F5F0]/60 text-[#666666]/70';
+              return `
+                <div class="flex-1 flex flex-col items-center gap-0.5 py-1 rounded-md ${ringCls} ${fillCls}">
+                  <span class="text-[9px] font-bold leading-none">${d.label}</span>
+                  <span class="text-[10px] font-mono-lcd font-bold leading-none mt-0.5">${hasVal ? cnt : '·'}</span>
+                </div>
+              `;
+            }).join('');
+
             return `
-              <div class="p-3 rounded-lg border-[1.5px] border-[#141414] bg-white flex items-center justify-between gap-2">
-                <div class="min-w-0">
-                  <div class="flex items-center gap-2">
-                    <span class="text-sm font-bold text-[#141414] truncate">${escapeHtml(hb.name)}</span>
-                    <span class="text-[10px] font-mono-lcd px-1.5 py-0.5 rounded-md bg-[#141414]/[0.08] text-[#141414]">自由 ++</span>
+              <div class="p-3 rounded-lg border-[1.5px] border-[#141414] bg-white flex flex-col gap-2.5">
+                <div class="flex items-center justify-between gap-2">
+                  <div class="min-w-0">
+                    <div class="flex items-center gap-1.5 flex-wrap">
+                      <span class="text-sm font-bold text-[#141414] truncate">${escapeHtml(hb.name)}</span>
+                      <span class="text-[10px] font-mono-lcd px-1.5 py-0.5 rounded-md bg-[#141414]/[0.08] text-[#141414]">自由 ++</span>
+                    </div>
+                    <div class="text-[10px] font-mono-lcd text-[#666666] mt-0.5">
+                      今日 <strong class="text-[#141414]">${st.todayVal}</strong> · 本周 <strong class="text-[#141414]">${st.weekSum}</strong> · 累计 <strong class="text-[#141414]">${st.totalSum}</strong>
+                    </div>
                   </div>
-                  <div class="text-[11px] font-mono-lcd text-[#666666] mt-1">
-                    今日 <span class="font-bold text-[#141414]">${todayCount}</span> · 累计 <span class="font-bold text-[#141414]">${totalCount}</span>
+                  <div class="flex items-center gap-1.5 shrink-0">
+                    ${st.todayVal > 0 ? `<button type="button" data-haction="free-dec" data-id="${hb.id}" class="w-7 h-7 rounded-md border border-[#141414]/35 bg-[#F4F5F0] text-xs font-bold text-[#666666] hover:text-[#141414] cursor-pointer" title="今日减 1（退回经验）">-</button>` : ''}
+                    <button type="button" data-haction="free-inc" data-id="${hb.id}" class="px-2.5 py-1 rounded-md border-[1.5px] border-[#141414] bg-[#141414] text-white text-xs font-mono-lcd font-bold cursor-pointer">+1</button>
+                    <button type="button" data-haction="del" data-id="${hb.id}" class="${delCls}" title="删除习惯">${delLabel}</button>
                   </div>
                 </div>
-                <div class="flex items-center gap-1.5 shrink-0">
-                  ${totalCount > 0 ? `<button type="button" data-haction="dec" data-id="${hb.id}" class="w-6 h-6 rounded-md border border-[#141414]/35 bg-[#F4F5F0] text-xs font-bold text-[#666666] hover:text-[#141414] cursor-pointer" title="撤回一次">-</button>` : ''}
-                  <button type="button" data-haction="inc" data-id="${hb.id}" class="px-3 py-1 rounded-md border-[1.5px] border-[#141414] bg-[#141414] text-white text-xs font-mono-lcd font-bold cursor-pointer">+1</button>
-                  <button type="button" data-haction="del" data-id="${hb.id}" class="${delCls}" title="删除习惯">${delLabel}</button>
-                </div>
+                <div class="flex items-center gap-1">${dayCells}</div>
               </div>
             `;
           }
@@ -2157,7 +2254,7 @@
       });
 
       el.btnTargetInc.addEventListener('click', () => {
-        newHabitTarget = Math.min(14, newHabitTarget + 1);
+        newHabitTarget = Math.min(7, newHabitTarget + 1);
         el.newHabitTargetVal.textContent = newHabitTarget;
       });
 
@@ -2170,7 +2267,7 @@
           name,
           type: newHabitType,
           targetPerWeek: newHabitType === 'weekly' ? newHabitTarget : 0,
-          logs: []
+          records: {}
         });
         el.newHabitName.value = '';
         el.addHabitForm.classList.add('hidden');
@@ -2187,34 +2284,48 @@
         const id = btn.dataset.id;
         const hb = state.habits.find(h => h.id === id);
         if (!hb) return;
+        if (!hb.records || typeof hb.records !== 'object') hb.records = {};
 
-        if (action === 'inc') {
+        if (action === 'toggle-today' || action === 'toggle-day') {
           MimiAudio.ensureCtx();
-          const now = new Date();
-          if (!Array.isArray(hb.logs)) hb.logs = [];
-          hb.logs.push({ date: getDateKey(now), week: getWeekStartKey(now), time: getTimeStr(now) });
-          MimiAudio.playCheckIn();
-          const xpGain = hb.type === 'weekly' ? 10 : 5;
-          addExp(xpGain, true);
-          saveState();
-          renderHabits();
-          showToast(`${hb.name} +1（+${xpGain} EXP）`);
-        } else if (action === 'dec') {
-          MimiAudio.playClick();
-          if (Array.isArray(hb.logs) && hb.logs.length > 0) {
-            if (hb.type === 'weekly') {
-              const wk = getWeekStartKey();
-              for (let i = hb.logs.length - 1; i >= 0; i--) {
-                if (hb.logs[i].week === wk) {
-                  hb.logs.splice(i, 1);
-                  break;
-                }
-              }
-            } else {
-              hb.logs.pop();
-            }
+          const dateKey = action === 'toggle-day' ? btn.dataset.date : getDateKey();
+          if (!dateKey || dateKey > getDateKey()) return;
+          const wasDone = Number(hb.records[dateKey] || 0) > 0;
+          if (wasDone) {
+            delete hb.records[dateKey];
+            MimiAudio.playClick();
+            addExp(-10, true);
             saveState();
             renderHabits();
+            showToast(`已取消打卡（-10 EXP）`);
+          } else {
+            hb.records[dateKey] = 1;
+            MimiAudio.playCheckIn();
+            addExp(10, true);
+            saveState();
+            renderHabits();
+            showToast(`${hb.name} 打卡成功（+10 EXP）`);
+          }
+        } else if (action === 'free-inc') {
+          MimiAudio.ensureCtx();
+          const todayKey = getDateKey();
+          hb.records[todayKey] = Number(hb.records[todayKey] || 0) + 1;
+          MimiAudio.playCheckIn();
+          addExp(5, true);
+          saveState();
+          renderHabits();
+          showToast(`${hb.name} +1（+5 EXP）`);
+        } else if (action === 'free-dec') {
+          const todayKey = getDateKey();
+          const cur = Number(hb.records[todayKey] || 0);
+          if (cur > 0) {
+            MimiAudio.playClick();
+            if (cur === 1) delete hb.records[todayKey];
+            else hb.records[todayKey] = cur - 1;
+            addExp(-5, true);
+            saveState();
+            renderHabits();
+            showToast(`${hb.name} -1（-5 EXP）`);
           }
         } else if (action === 'del') {
           if (pendingDeleteHabitId === id) {
