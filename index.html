@@ -270,11 +270,14 @@
         mimi
       </button>
 
-      <div class="flex items-center gap-1">
-        <button id="btn-open-archive" type="button" class="top-btn px-2.5 py-1 text-xs font-semibold">
+      <div class="flex items-center gap-0.5 sm:gap-1">
+        <button id="btn-open-habits" type="button" class="top-btn px-2 py-1 text-xs font-semibold">
+          习惯
+        </button>
+        <button id="btn-open-archive" type="button" class="top-btn px-2 py-1 text-xs font-semibold">
           杂念
         </button>
-        <button id="btn-open-records" type="button" class="top-btn px-2.5 py-1 text-xs font-semibold">
+        <button id="btn-open-records" type="button" class="top-btn px-2 py-1 text-xs font-semibold">
           记录
         </button>
 
@@ -499,6 +502,73 @@
       <div id="archive-list" class="flex-1 overflow-y-auto soft-scroll py-4 flex flex-col gap-5 pr-0.5">
         <!-- Rendered by JS -->
       </div>
+
+      <!-- Bottom Input Composer on 杂念 Page -->
+      <form id="archive-thought-form" class="pt-3 border-t border-dashed border-[#141414]/20 flex items-center gap-2 shrink-0">
+        <input
+          id="archive-thought-input"
+          type="text"
+          maxlength="160"
+          placeholder="写下杂念或卡住的地方，发给 mimi..."
+          class="line-input flex-1 py-1.5 text-xs text-[#141414] placeholder:text-[#666666]/70"
+        />
+        <button type="submit" class="px-3.5 py-1.5 rounded-md bg-[#141414] text-white text-xs font-semibold cursor-pointer shrink-0">
+          发送
+        </button>
+      </form>
+    </section>
+
+    <!-- =======================================================
+         VIEW 4: HABITS (习惯 — 每周X次 + 自由++)
+         ======================================================= -->
+    <section id="view-habits" class="hidden flex-1 flex-col min-h-0 pt-1">
+      <div class="flex items-center justify-between gap-2 pb-3 border-b border-dashed border-[#141414]/20 shrink-0">
+        <div class="flex items-center gap-2">
+          <button id="btn-habits-back" type="button" class="top-btn px-2 py-1 text-xs font-semibold flex items-center gap-1">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="15 18 9 12 15 6"/>
+            </svg>
+            <span>返回</span>
+          </button>
+          <h2 class="text-sm font-bold text-[#141414]">习惯</h2>
+        </div>
+        <button id="btn-toggle-add-habit" type="button" class="px-2.5 py-1 rounded-md border-[1.5px] border-[#141414] bg-white hover:bg-[#141414] hover:text-white text-xs font-semibold cursor-pointer transition-colors">
+          + 新建
+        </button>
+      </div>
+
+      <!-- Inline Add Habit Form -->
+      <form id="add-habit-form" class="hidden mt-3 p-3 rounded-lg border-[1.5px] border-[#141414] bg-[#F4F5F0] flex flex-col gap-2.5 shrink-0">
+        <input
+          id="new-habit-name"
+          type="text"
+          maxlength="24"
+          placeholder="习惯名称（如：运动、阅读、喝水）"
+          class="lcd-task-input w-full px-2.5 py-1.5 text-xs bg-white"
+        />
+        <div class="flex items-center justify-between gap-2 flex-wrap">
+          <div class="inline-flex items-center p-0.5 rounded-lg bg-[#141414]/[0.08] text-[11px]">
+            <button id="habit-type-weekly" type="button" class="px-2.5 py-0.5 rounded-md bg-[#141414] text-white font-bold cursor-pointer transition-colors">每周 X 次</button>
+            <button id="habit-type-free" type="button" class="px-2.5 py-0.5 rounded-md bg-transparent text-[#141414]/65 font-bold cursor-pointer transition-colors">自由 ++</button>
+          </div>
+          <div id="habit-weekly-target-wrap" class="flex items-center gap-1.5 text-xs font-mono-lcd">
+            <span class="text-[#666666]">每周</span>
+            <button id="btn-target-dec" type="button" class="w-6 h-6 rounded-md border border-[#141414]/40 bg-white font-bold cursor-pointer">-</button>
+            <span id="new-habit-target-val" class="w-5 text-center font-bold">3</span>
+            <button id="btn-target-inc" type="button" class="w-6 h-6 rounded-md border border-[#141414]/40 bg-white font-bold cursor-pointer">+</button>
+            <span class="text-[#666666]">次</span>
+          </div>
+        </div>
+        <div class="flex justify-end gap-2 pt-0.5">
+          <button id="btn-cancel-add-habit" type="button" class="top-btn px-2.5 py-1 text-xs font-medium">取消</button>
+          <button type="submit" class="px-3.5 py-1 rounded-md bg-[#141414] text-white text-xs font-semibold cursor-pointer">添加</button>
+        </div>
+      </form>
+
+      <!-- Habits List -->
+      <div id="habits-list" class="flex-1 overflow-y-auto soft-scroll py-3.5 flex flex-col gap-3 pr-0.5">
+        <!-- Rendered by JS -->
+      </div>
     </section>
   </div>
 
@@ -525,6 +595,20 @@
         return `${String(dateObj.getHours()).padStart(2, '0')}:${String(dateObj.getMinutes()).padStart(2, '0')}`;
       }
 
+      // Monday-based week start date key (YYYY-MM-DD)
+      function getWeekStartKey(dateObj = new Date()) {
+        const d = new Date(dateObj.getFullYear(), dateObj.getMonth(), dateObj.getDate());
+        const day = d.getDay();
+        const diff = (day === 0 ? -6 : 1 - day);
+        d.setDate(d.getDate() + diff);
+        return getDateKey(d);
+      }
+
+      const DEFAULT_HABITS = [
+        { id: 'hb-weekly-1', name: '运动舒展', type: 'weekly', targetPerWeek: 3, logs: [] },
+        { id: 'hb-free-1', name: '随手记录', type: 'free', targetPerWeek: 0, logs: [] }
+      ];
+
       const DEFAULT_STATE = {
         mimi: {
           xp: 0,
@@ -538,7 +622,8 @@
         },
         currentTask: '',
         focusHistory: [],
-        thoughts: []
+        thoughts: [],
+        habits: JSON.parse(JSON.stringify(DEFAULT_HABITS))
       };
 
       function loadState() {
@@ -551,7 +636,8 @@
             settings: Object.assign({}, DEFAULT_STATE.settings, parsed.settings || {}),
             currentTask: typeof parsed.currentTask === 'string' ? parsed.currentTask : '',
             focusHistory: Array.isArray(parsed.focusHistory) ? parsed.focusHistory : [],
-            thoughts: Array.isArray(parsed.thoughts) ? parsed.thoughts : []
+            thoughts: Array.isArray(parsed.thoughts) ? parsed.thoughts : [],
+            habits: Array.isArray(parsed.habits) ? parsed.habits : JSON.parse(JSON.stringify(DEFAULT_HABITS))
           };
           const today = getDateKey();
           if (merged.mimi.todayDate !== today) {
@@ -1076,6 +1162,7 @@
          ========================================================= */
       const el = {
         btnBrandHome: document.getElementById('btn-brand-home'),
+        btnOpenHabits: document.getElementById('btn-open-habits'),
         btnOpenArchive: document.getElementById('btn-open-archive'),
         btnOpenRecords: document.getElementById('btn-open-records'),
         btnRain: document.getElementById('btn-rain-toggle'),
@@ -1085,6 +1172,7 @@
         viewMain: document.getElementById('view-main'),
         viewRecords: document.getElementById('view-records'),
         viewArchive: document.getElementById('view-archive'),
+        viewHabits: document.getElementById('view-habits'),
         stage: document.getElementById('mimi-stage'),
         rainCanvas: document.getElementById('rain-canvas'),
         levelBadge: document.getElementById('mimi-level-badge'),
@@ -1125,6 +1213,20 @@
         btnArchiveBack: document.getElementById('btn-archive-back'),
         archiveSearch: document.getElementById('archive-search'),
         archiveList: document.getElementById('archive-list'),
+        archiveThoughtForm: document.getElementById('archive-thought-form'),
+        archiveThoughtInput: document.getElementById('archive-thought-input'),
+        btnHabitsBack: document.getElementById('btn-habits-back'),
+        btnToggleAddHabit: document.getElementById('btn-toggle-add-habit'),
+        addHabitForm: document.getElementById('add-habit-form'),
+        newHabitName: document.getElementById('new-habit-name'),
+        habitTypeWeekly: document.getElementById('habit-type-weekly'),
+        habitTypeFree: document.getElementById('habit-type-free'),
+        habitWeeklyTargetWrap: document.getElementById('habit-weekly-target-wrap'),
+        btnTargetDec: document.getElementById('btn-target-dec'),
+        btnTargetInc: document.getElementById('btn-target-inc'),
+        newHabitTargetVal: document.getElementById('new-habit-target-val'),
+        btnCancelAddHabit: document.getElementById('btn-cancel-add-habit'),
+        habitsList: document.getElementById('habits-list'),
         toastArea: document.getElementById('toast-area')
       };
 
@@ -1172,6 +1274,7 @@
         const isMain = view === 'main';
         const isRecords = view === 'records';
         const isArchive = view === 'archive';
+        const isHabits = view === 'habits';
 
         el.viewMain.classList.toggle('hidden', !isMain);
         el.viewMain.classList.toggle('flex', isMain);
@@ -1179,13 +1282,17 @@
         el.viewRecords.classList.toggle('flex', isRecords);
         el.viewArchive.classList.toggle('hidden', !isArchive);
         el.viewArchive.classList.toggle('flex', isArchive);
+        el.viewHabits.classList.toggle('hidden', !isHabits);
+        el.viewHabits.classList.toggle('flex', isHabits);
 
         el.btnOpenRecords.classList.toggle('is-active', isRecords);
         el.btnOpenArchive.classList.toggle('is-active', isArchive);
+        el.btnOpenHabits.classList.toggle('is-active', isHabits);
 
         if (isMain) resizeRainCanvas();
         if (isRecords) renderFocusHistory();
         if (isArchive) renderThoughtArchive();
+        if (isHabits) renderHabits();
       }
 
       function toggleMsgDrawer(forceState) {
@@ -1748,6 +1855,96 @@
       }
 
       /* =========================================================
+         10.5 Habits Rendering & Actions (每周X次 + 自由++)
+         ========================================================= */
+      let newHabitType = 'weekly';
+      let newHabitTarget = 3;
+      let pendingDeleteHabitId = null;
+
+      function getHabitWeekCount(habit) {
+        const weekStart = getWeekStartKey();
+        return (habit.logs || []).filter(entry => entry.week === weekStart).length;
+      }
+
+      function getHabitTodayCount(habit) {
+        const today = getDateKey();
+        return (habit.logs || []).filter(entry => entry.date === today).length;
+      }
+
+      function renderHabits() {
+        if (!state.habits || state.habits.length === 0) {
+          el.habitsList.innerHTML = `
+            <div class="text-center py-12 text-xs text-[#666666]">
+              还没有习惯，点右上角「+ 新建」添加每周目标或自由计数习惯。
+            </div>
+          `;
+          return;
+        }
+
+        el.habitsList.innerHTML = state.habits.map(hb => {
+          const isWeekly = hb.type === 'weekly';
+          const isDelConfirm = pendingDeleteHabitId === hb.id;
+          const delLabel = isDelConfirm ? '确认?' : '×';
+          const delCls = isDelConfirm
+            ? 'text-[10px] font-bold px-1.5 py-0.5 rounded-md border border-[#141414] bg-[#141414] text-white cursor-pointer'
+            : 'text-xs text-[#666666] hover:text-[#141414] px-1 cursor-pointer bg-transparent border-0';
+
+          if (isWeekly) {
+            const target = Math.max(1, hb.targetPerWeek || 3);
+            const weekCount = getHabitWeekCount(hb);
+            const reached = weekCount >= target;
+            const blocks = Array.from({ length: target }, (_, i) => {
+              const filled = i < weekCount;
+              return `<span class="flex-1 h-2 rounded-sm border border-[#141414] ${filled ? 'bg-[#141414]' : 'bg-white'}"></span>`;
+            }).join('');
+
+            return `
+              <div class="p-3 rounded-lg border-[1.5px] border-[#141414] bg-[#F4F5F0] flex flex-col gap-2.5">
+                <div class="flex items-center justify-between gap-2">
+                  <div class="min-w-0">
+                    <div class="flex items-center gap-2">
+                      <span class="text-sm font-bold text-[#141414] truncate">${escapeHtml(hb.name)}</span>
+                      <span class="text-[10px] font-mono-lcd px-1.5 py-0.5 rounded-md bg-[#141414]/[0.08] text-[#141414]">每周 ${target} 次</span>
+                    </div>
+                  </div>
+                  <div class="flex items-center gap-1.5 shrink-0">
+                    ${weekCount > 0 ? `<button type="button" data-haction="dec" data-id="${hb.id}" class="w-6 h-6 rounded-md border border-[#141414]/35 bg-white text-xs font-bold text-[#666666] hover:text-[#141414] cursor-pointer" title="撤回一次">-</button>` : ''}
+                    <button type="button" data-haction="inc" data-id="${hb.id}" class="px-2.5 py-1 rounded-md border-[1.5px] border-[#141414] ${reached ? 'bg-white text-[#141414]' : 'bg-[#141414] text-white'} text-xs font-mono-lcd font-bold cursor-pointer transition-colors">+1</button>
+                    <button type="button" data-haction="del" data-id="${hb.id}" class="${delCls}" title="删除习惯">${delLabel}</button>
+                  </div>
+                </div>
+                <div class="flex items-center gap-2">
+                  <div class="flex-1 flex items-center gap-1">${blocks}</div>
+                  <span class="text-[11px] font-mono-lcd font-semibold text-[#141414] shrink-0">${weekCount}/${target}</span>
+                </div>
+              </div>
+            `;
+          } else {
+            const todayCount = getHabitTodayCount(hb);
+            const totalCount = (hb.logs || []).length;
+            return `
+              <div class="p-3 rounded-lg border-[1.5px] border-[#141414] bg-white flex items-center justify-between gap-2">
+                <div class="min-w-0">
+                  <div class="flex items-center gap-2">
+                    <span class="text-sm font-bold text-[#141414] truncate">${escapeHtml(hb.name)}</span>
+                    <span class="text-[10px] font-mono-lcd px-1.5 py-0.5 rounded-md bg-[#141414]/[0.08] text-[#141414]">自由 ++</span>
+                  </div>
+                  <div class="text-[11px] font-mono-lcd text-[#666666] mt-1">
+                    今日 <span class="font-bold text-[#141414]">${todayCount}</span> · 累计 <span class="font-bold text-[#141414]">${totalCount}</span>
+                  </div>
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0">
+                  ${totalCount > 0 ? `<button type="button" data-haction="dec" data-id="${hb.id}" class="w-6 h-6 rounded-md border border-[#141414]/35 bg-[#F4F5F0] text-xs font-bold text-[#666666] hover:text-[#141414] cursor-pointer" title="撤回一次">-</button>` : ''}
+                  <button type="button" data-haction="inc" data-id="${hb.id}" class="px-3 py-1 rounded-md border-[1.5px] border-[#141414] bg-[#141414] text-white text-xs font-mono-lcd font-bold cursor-pointer">+1</button>
+                  <button type="button" data-haction="del" data-id="${hb.id}" class="${delCls}" title="删除习惯">${delLabel}</button>
+                </div>
+              </div>
+            `;
+          }
+        }).join('');
+      }
+
+      /* =========================================================
          11. Header & Audio UI
          ========================================================= */
       function renderHeaderAndMimi() {
@@ -1777,8 +1974,10 @@
          12. Event Wiring
          ========================================================= */
       el.btnBrandHome.addEventListener('click', () => showView('main'));
+      el.btnOpenHabits.addEventListener('click', () => showView(currentView === 'habits' ? 'main' : 'habits'));
       el.btnOpenRecords.addEventListener('click', () => showView(currentView === 'records' ? 'main' : 'records'));
       el.btnOpenArchive.addEventListener('click', () => showView(currentView === 'archive' ? 'main' : 'archive'));
+      el.btnHabitsBack.addEventListener('click', () => showView('main'));
       el.btnRecordsBack.addEventListener('click', () => showView('main'));
       el.btnArchiveBack.addEventListener('click', () => showView('main'));
 
@@ -1891,6 +2090,151 @@
       });
 
       el.archiveSearch.addEventListener('input', renderThoughtArchive);
+
+      // Submit thought directly inside 杂念页
+      el.archiveThoughtForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        MimiAudio.ensureCtx();
+        const text = el.archiveThoughtInput.value.trim();
+        if (!text) return;
+
+        const reply = generateThoughtReply(text);
+        const now = new Date();
+        state.thoughts.push({
+          id: 'th-' + Date.now(),
+          text,
+          reply,
+          date: getDateKey(now),
+          time: getTimeStr(now)
+        });
+        if (state.thoughts.length > 500) state.thoughts.shift();
+
+        el.archiveThoughtInput.value = '';
+        saveState();
+        renderThoughtArchive();
+        el.archiveList.scrollTop = 0;
+        MimiAudio.speak(reply, 'comfort');
+      });
+
+      // Habits Form & List Wiring
+      function syncNewHabitTypeUI() {
+        const isWeekly = newHabitType === 'weekly';
+        el.habitTypeWeekly.className = isWeekly
+          ? 'px-2.5 py-0.5 rounded-md bg-[#141414] text-white font-bold cursor-pointer transition-colors'
+          : 'px-2.5 py-0.5 rounded-md bg-transparent text-[#141414]/65 font-bold cursor-pointer transition-colors';
+        el.habitTypeFree.className = isWeekly
+          ? 'px-2.5 py-0.5 rounded-md bg-transparent text-[#141414]/65 font-bold cursor-pointer transition-colors'
+          : 'px-2.5 py-0.5 rounded-md bg-[#141414] text-white font-bold cursor-pointer transition-colors';
+        el.habitWeeklyTargetWrap.classList.toggle('hidden', !isWeekly);
+        el.habitWeeklyTargetWrap.classList.toggle('flex', isWeekly);
+      }
+
+      el.btnToggleAddHabit.addEventListener('click', () => {
+        el.addHabitForm.classList.toggle('hidden');
+        if (!el.addHabitForm.classList.contains('hidden')) {
+          el.newHabitName.focus();
+        }
+      });
+
+      el.btnCancelAddHabit.addEventListener('click', () => {
+        el.addHabitForm.classList.add('hidden');
+        el.newHabitName.value = '';
+      });
+
+      el.habitTypeWeekly.addEventListener('click', () => {
+        newHabitType = 'weekly';
+        syncNewHabitTypeUI();
+      });
+
+      el.habitTypeFree.addEventListener('click', () => {
+        newHabitType = 'free';
+        syncNewHabitTypeUI();
+      });
+
+      el.btnTargetDec.addEventListener('click', () => {
+        newHabitTarget = Math.max(1, newHabitTarget - 1);
+        el.newHabitTargetVal.textContent = newHabitTarget;
+      });
+
+      el.btnTargetInc.addEventListener('click', () => {
+        newHabitTarget = Math.min(14, newHabitTarget + 1);
+        el.newHabitTargetVal.textContent = newHabitTarget;
+      });
+
+      el.addHabitForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const name = el.newHabitName.value.trim();
+        if (!name) return;
+        state.habits.unshift({
+          id: 'hb-' + Date.now(),
+          name,
+          type: newHabitType,
+          targetPerWeek: newHabitType === 'weekly' ? newHabitTarget : 0,
+          logs: []
+        });
+        el.newHabitName.value = '';
+        el.addHabitForm.classList.add('hidden');
+        saveState();
+        renderHabits();
+        MimiAudio.playClick();
+        showToast(`已添加习惯「${name}」`);
+      });
+
+      el.habitsList.addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-haction]');
+        if (!btn) return;
+        const action = btn.dataset.haction;
+        const id = btn.dataset.id;
+        const hb = state.habits.find(h => h.id === id);
+        if (!hb) return;
+
+        if (action === 'inc') {
+          MimiAudio.ensureCtx();
+          const now = new Date();
+          if (!Array.isArray(hb.logs)) hb.logs = [];
+          hb.logs.push({ date: getDateKey(now), week: getWeekStartKey(now), time: getTimeStr(now) });
+          MimiAudio.playCheckIn();
+          const xpGain = hb.type === 'weekly' ? 10 : 5;
+          addExp(xpGain, true);
+          saveState();
+          renderHabits();
+          showToast(`${hb.name} +1（+${xpGain} EXP）`);
+        } else if (action === 'dec') {
+          MimiAudio.playClick();
+          if (Array.isArray(hb.logs) && hb.logs.length > 0) {
+            if (hb.type === 'weekly') {
+              const wk = getWeekStartKey();
+              for (let i = hb.logs.length - 1; i >= 0; i--) {
+                if (hb.logs[i].week === wk) {
+                  hb.logs.splice(i, 1);
+                  break;
+                }
+              }
+            } else {
+              hb.logs.pop();
+            }
+            saveState();
+            renderHabits();
+          }
+        } else if (action === 'del') {
+          if (pendingDeleteHabitId === id) {
+            state.habits = state.habits.filter(h => h.id !== id);
+            pendingDeleteHabitId = null;
+            saveState();
+            renderHabits();
+            showToast(`已删除「${hb.name}」`);
+          } else {
+            pendingDeleteHabitId = id;
+            renderHabits();
+            setTimeout(() => {
+              if (pendingDeleteHabitId === id) {
+                pendingDeleteHabitId = null;
+                renderHabits();
+              }
+            }, 3000);
+          }
+        }
+      });
 
       /* =========================================================
          12.5 Keyboard Shortcuts (Left/Center/Right Buttons + Quick Msg)
