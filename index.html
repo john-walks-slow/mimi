@@ -548,15 +548,14 @@
         />
         <div class="flex items-center justify-between gap-2 flex-wrap">
           <div class="inline-flex items-center p-0.5 rounded-lg bg-[#141414]/[0.08] text-[11px]">
-            <button id="habit-type-weekly" type="button" class="px-2.5 py-0.5 rounded-md bg-[#141414] text-white font-bold cursor-pointer transition-colors">每周 X 次</button>
-            <button id="habit-type-free" type="button" class="px-2.5 py-0.5 rounded-md bg-transparent text-[#141414]/65 font-bold cursor-pointer transition-colors">自由 ++</button>
+            <button id="habit-type-weekly" type="button" class="px-2.5 py-0.5 rounded-md bg-[#141414] text-white font-bold cursor-pointer transition-colors">周目标</button>
+            <button id="habit-type-free" type="button" class="px-2.5 py-0.5 rounded-md bg-transparent text-[#141414]/65 font-bold cursor-pointer transition-colors">计数</button>
           </div>
           <div id="habit-weekly-target-wrap" class="flex items-center gap-1.5 text-xs font-mono-lcd">
-            <span class="text-[#666666]">每周</span>
             <button id="btn-target-dec" type="button" class="w-6 h-6 rounded-md border border-[#141414]/40 bg-white font-bold cursor-pointer">-</button>
-            <span id="new-habit-target-val" class="w-5 text-center font-bold">3</span>
+            <span id="new-habit-target-val" class="w-4 text-center font-bold">3</span>
             <button id="btn-target-inc" type="button" class="w-6 h-6 rounded-md border border-[#141414]/40 bg-white font-bold cursor-pointer">+</button>
-            <span class="text-[#666666]">次</span>
+            <span class="text-[#666666]">次/周</span>
           </div>
         </div>
         <div class="flex justify-end gap-2 pt-0.5">
@@ -565,14 +564,8 @@
         </div>
       </form>
 
-      <!-- Canonical Weekly Summary Strip -->
-      <div id="habits-summary" class="mt-3 pb-2.5 border-b border-dashed border-[#141414]/20 flex items-center justify-between text-[11px] font-mono-lcd text-[#666666] shrink-0">
-        <span id="habits-week-range">本周</span>
-        <span>今日 <strong id="habits-today-total" class="text-[#141414]">0</strong> · 周达标 <strong id="habits-weekly-done" class="text-[#141414]">0/0</strong></span>
-      </div>
-
       <!-- Habits List -->
-      <div id="habits-list" class="flex-1 overflow-y-auto soft-scroll py-3 flex flex-col gap-3 pr-0.5">
+      <div id="habits-list" class="flex-1 overflow-y-auto soft-scroll py-3.5 flex flex-col gap-3 pr-0.5">
         <!-- Rendered by JS -->
       </div>
     </section>
@@ -911,12 +904,12 @@
           const ctx = state.settings.voiceEnabled ? this.ensureCtx() : null;
 
           const moodMap = {
-            normal:  { base: 440, range: 190, step: 74, wave: 'triangle', formant: 1500 },
-            happy:   { base: 540, range: 240, step: 65, wave: 'triangle', formant: 1800 },
-            dizzy:   { base: 340, range: 350, step: 54, wave: 'square',   formant: 1200 },
-            comfort: { base: 370, range: 130, step: 86, wave: 'triangle', formant: 1280 },
-            cheer:   { base: 560, range: 240, step: 62, wave: 'triangle', formant: 1900 },
-            focus:   { base: 410, range: 145, step: 82, wave: 'triangle', formant: 1380 }
+            normal:  { base: 450, range: 190, step: 74, wave: 'triangle', formant: 1450 },
+            happy:   { base: 540, range: 240, step: 65, wave: 'triangle', formant: 1750 },
+            dizzy:   { base: 350, range: 340, step: 54, wave: 'square',   formant: 1250 },
+            comfort: { base: 430, range: 170, step: 82, wave: 'triangle', formant: 1400 },
+            cheer:   { base: 560, range: 240, step: 62, wave: 'triangle', formant: 1850 },
+            focus:   { base: 430, range: 155, step: 80, wave: 'triangle', formant: 1420 }
           };
           const cfg = moodMap[mood] || moodMap.normal;
 
@@ -950,33 +943,40 @@
 
                 const osc1 = ctx.createOscillator();
                 const osc2 = ctx.createOscillator();
-                const filter = ctx.createBiquadFilter();
+                const lp = ctx.createBiquadFilter();
+                const formantEq = ctx.createBiquadFilter();
                 const gain = ctx.createGain();
                 const subGain = ctx.createGain();
 
                 osc1.type = cfg.wave;
-                osc2.type = 'sine';
+                osc2.type = 'square';
                 osc1.frequency.setValueAtTime(freq, now);
                 osc1.frequency.exponentialRampToValueAtTime(
-                  Math.max(120, freq * (mood === 'dizzy' ? (i % 2 === 0 ? 1.25 : 0.78) : 1.07)),
+                  Math.max(120, freq * (mood === 'dizzy' ? (i % 2 === 0 ? 1.25 : 0.78) : 1.08)),
                   now + dur
                 );
-                osc2.frequency.setValueAtTime(freq * 2, now);
+                osc2.frequency.setValueAtTime(freq * 1.5, now);
 
-                filter.type = 'bandpass';
-                filter.frequency.setValueAtTime(cfg.formant + hash * 450, now);
-                filter.Q.setValueAtTime(2.6, now);
+                lp.type = 'lowpass';
+                lp.frequency.setValueAtTime(2400 + hash * 500, now);
+                lp.Q.setValueAtTime(1.4, now);
 
-                const vol = mood === 'dizzy' ? 0.11 : 0.14;
+                formantEq.type = 'peaking';
+                formantEq.frequency.setValueAtTime(cfg.formant + hash * 380, now);
+                formantEq.Q.setValueAtTime(2.2, now);
+                formantEq.gain.setValueAtTime(7.5, now);
+
+                const vol = mood === 'dizzy' ? 0.16 : 0.22;
                 gain.gain.setValueAtTime(0.001, now);
-                gain.gain.linearRampToValueAtTime(vol, now + 0.01);
+                gain.gain.linearRampToValueAtTime(vol, now + 0.009);
                 gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
-                subGain.gain.setValueAtTime(0.28, now);
+                subGain.gain.setValueAtTime(0.22, now);
 
-                osc1.connect(filter);
+                osc1.connect(lp);
                 osc2.connect(subGain);
-                subGain.connect(filter);
-                filter.connect(gain);
+                subGain.connect(lp);
+                lp.connect(formantEq);
+                formantEq.connect(gain);
                 gain.connect(ctx.destination);
 
                 osc1.start(now);
@@ -1268,9 +1268,6 @@
         btnTargetInc: document.getElementById('btn-target-inc'),
         newHabitTargetVal: document.getElementById('new-habit-target-val'),
         btnCancelAddHabit: document.getElementById('btn-cancel-add-habit'),
-        habitsWeekRange: document.getElementById('habits-week-range'),
-        habitsTodayTotal: document.getElementById('habits-today-total'),
-        habitsWeeklyDone: document.getElementById('habits-weekly-done'),
         habitsList: document.getElementById('habits-list'),
         toastArea: document.getElementById('toast-area')
       };
@@ -1923,30 +1920,20 @@
         return { weekSum, totalSum, todayVal };
       }
 
+      function getHabitLevel(totalCount, perLevel) {
+        const lv = Math.floor(totalCount / perLevel) + 1;
+        const cur = totalCount % perLevel;
+        const pct = Math.round((cur / perLevel) * 100);
+        return { lv, cur, perLevel, pct };
+      }
+
       function renderHabits() {
         const weekDays = getCurrentWeekDays();
-        el.habitsWeekRange.textContent = `本周 ${weekDays[0].shortDate}–${weekDays[6].shortDate}`;
-
-        let todayTotal = 0;
-        let weeklyHabitsTotal = 0;
-        let weeklyHabitsReached = 0;
-
-        (state.habits || []).forEach(hb => {
-          const st = getHabitStats(hb, weekDays);
-          todayTotal += hb.type === 'weekly' ? (st.todayVal > 0 ? 1 : 0) : st.todayVal;
-          if (hb.type === 'weekly') {
-            weeklyHabitsTotal++;
-            if (st.weekSum >= Math.max(1, hb.targetPerWeek || 3)) weeklyHabitsReached++;
-          }
-        });
-
-        el.habitsTodayTotal.textContent = todayTotal;
-        el.habitsWeeklyDone.textContent = `${weeklyHabitsReached}/${weeklyHabitsTotal}`;
 
         if (!state.habits || state.habits.length === 0) {
           el.habitsList.innerHTML = `
             <div class="text-center py-12 text-xs text-[#666666]">
-              还没有习惯，点右上角「+ 新建」添加每周目标或自由计数习惯。
+              还没有习惯，点右上角「+ 新建」开始养成。
             </div>
           `;
           return;
@@ -1957,25 +1944,25 @@
           const st = getHabitStats(hb, weekDays);
           const recs = hb.records || {};
           const isDelConfirm = pendingDeleteHabitId === hb.id;
-          const delLabel = isDelConfirm ? '确认?' : '×';
+          const delLabel = isDelConfirm ? '删?' : '×';
           const delCls = isDelConfirm
             ? 'text-[10px] font-bold px-1.5 py-0.5 rounded-md border border-[#141414] bg-[#141414] text-white cursor-pointer'
-            : 'text-xs text-[#666666] hover:text-[#141414] px-1 cursor-pointer bg-transparent border-0';
+            : 'text-xs text-[#666666]/70 hover:text-[#141414] px-0.5 cursor-pointer bg-transparent border-0';
 
           if (isWeekly) {
             const target = Math.max(1, Math.min(7, hb.targetPerWeek || 3));
             const reached = st.weekSum >= target;
             const doneToday = st.todayVal > 0;
+            const lvInfo = getHabitLevel(st.totalSum, 7);
 
             const dayCells = weekDays.map(d => {
               const checked = Number(recs[d.key] || 0) > 0;
-              const ringCls = d.isToday ? 'border-[#141414] border-[1.5px]' : 'border-[#141414]/30 border';
+              const ringCls = d.isToday ? 'border-[#141414] border-[1.5px]' : 'border-[#141414]/25 border';
               const fillCls = checked ? 'bg-[#141414] text-white border-[#141414]' : 'bg-white text-[#666666]';
-              const futureCls = d.isFuture ? 'opacity-35 pointer-events-none' : 'cursor-pointer hover:border-[#141414]';
+              const futureCls = d.isFuture ? 'opacity-30 pointer-events-none' : 'cursor-pointer hover:border-[#141414]';
               return `
-                <button type="button" data-haction="toggle-day" data-id="${hb.id}" data-date="${d.key}" class="flex-1 flex flex-col items-center gap-0.5 py-1 rounded-md ${ringCls} ${fillCls} ${futureCls} transition-colors" title="${d.key}">
-                  <span class="text-[10px] font-bold leading-none">${d.label}</span>
-                  <span class="text-[9px] font-mono-lcd leading-none mt-0.5">${checked ? '✓' : '·'}</span>
+                <button type="button" data-haction="toggle-day" data-id="${hb.id}" data-date="${d.key}" class="flex-1 h-7 rounded-md flex items-center justify-center text-[10px] font-bold ${ringCls} ${fillCls} ${futureCls} transition-colors" title="${d.key}">
+                  ${d.label}
                 </button>
               `;
             }).join('');
@@ -1983,58 +1970,42 @@
             return `
               <div class="p-3 rounded-lg border-[1.5px] border-[#141414] bg-[#F4F5F0] flex flex-col gap-2.5">
                 <div class="flex items-center justify-between gap-2">
-                  <div class="min-w-0">
-                    <div class="flex items-center gap-1.5 flex-wrap">
-                      <span class="text-sm font-bold text-[#141414] truncate">${escapeHtml(hb.name)}</span>
-                      <span class="text-[10px] font-mono-lcd px-1.5 py-0.5 rounded-md ${reached ? 'bg-[#141414] text-white' : 'bg-[#141414]/[0.08] text-[#141414]'}">
-                        ${st.weekSum}/${target} 周${reached ? ' 达标' : ''}
-                      </span>
-                    </div>
-                    <div class="text-[10px] font-mono-lcd text-[#666666] mt-0.5">累计 ${st.totalSum} 天</div>
+                  <div class="flex items-center gap-2 min-w-0">
+                    <span class="text-sm font-bold text-[#141414] truncate">${escapeHtml(hb.name)}</span>
+                    <span class="text-[10px] font-mono-lcd font-bold text-[#666666]">LV.${lvInfo.lv}</span>
+                    <span class="text-[10px] font-mono-lcd px-1.5 py-0.5 rounded-md ${reached ? 'bg-[#141414] text-white' : 'bg-[#141414]/[0.08] text-[#141414]'}">${st.weekSum}/${target}</span>
                   </div>
                   <div class="flex items-center gap-1.5 shrink-0">
-                    <button type="button" data-haction="toggle-today" data-id="${hb.id}" class="px-2.5 py-1 rounded-md border-[1.5px] border-[#141414] ${doneToday ? 'bg-white text-[#141414]' : 'bg-[#141414] text-white'} text-xs font-semibold cursor-pointer transition-colors">
-                      ${doneToday ? '已打卡' : '打卡'}
+                    <button type="button" data-haction="toggle-today" data-id="${hb.id}" class="w-7 h-7 rounded-md border-[1.5px] border-[#141414] ${doneToday ? 'bg-[#141414] text-white' : 'bg-white text-[#141414]'} flex items-center justify-center text-xs font-bold cursor-pointer transition-colors" title="${doneToday ? '取消今日打卡' : '今日打卡'}">
+                      ${doneToday ? '✓' : '+'}
                     </button>
-                    <button type="button" data-haction="del" data-id="${hb.id}" class="${delCls}" title="删除习惯">${delLabel}</button>
+                    <button type="button" data-haction="del" data-id="${hb.id}" class="${delCls}" title="删除">${delLabel}</button>
                   </div>
                 </div>
                 <div class="flex items-center gap-1">${dayCells}</div>
               </div>
             `;
           } else {
-            const dayCells = weekDays.map(d => {
-              const cnt = Number(recs[d.key] || 0);
-              const hasVal = cnt > 0;
-              const ringCls = d.isToday ? 'border-[#141414] border-[1.5px]' : 'border-[#141414]/25 border';
-              const fillCls = hasVal ? 'bg-[#141414]/[0.1] text-[#141414]' : 'bg-[#F4F5F0]/60 text-[#666666]/70';
-              return `
-                <div class="flex-1 flex flex-col items-center gap-0.5 py-1 rounded-md ${ringCls} ${fillCls}">
-                  <span class="text-[9px] font-bold leading-none">${d.label}</span>
-                  <span class="text-[10px] font-mono-lcd font-bold leading-none mt-0.5">${hasVal ? cnt : '·'}</span>
-                </div>
-              `;
-            }).join('');
-
+            const lvInfo = getHabitLevel(st.totalSum, 10);
             return `
-              <div class="p-3 rounded-lg border-[1.5px] border-[#141414] bg-white flex flex-col gap-2.5">
+              <div class="p-3 rounded-lg border-[1.5px] border-[#141414] bg-white flex flex-col gap-2">
                 <div class="flex items-center justify-between gap-2">
-                  <div class="min-w-0">
-                    <div class="flex items-center gap-1.5 flex-wrap">
-                      <span class="text-sm font-bold text-[#141414] truncate">${escapeHtml(hb.name)}</span>
-                      <span class="text-[10px] font-mono-lcd px-1.5 py-0.5 rounded-md bg-[#141414]/[0.08] text-[#141414]">自由 ++</span>
-                    </div>
-                    <div class="text-[10px] font-mono-lcd text-[#666666] mt-0.5">
-                      今日 <strong class="text-[#141414]">${st.todayVal}</strong> · 本周 <strong class="text-[#141414]">${st.weekSum}</strong> · 累计 <strong class="text-[#141414]">${st.totalSum}</strong>
-                    </div>
+                  <div class="flex items-center gap-2 min-w-0">
+                    <span class="text-sm font-bold text-[#141414] truncate">${escapeHtml(hb.name)}</span>
+                    <span class="text-[10px] font-mono-lcd font-bold text-[#666666]">LV.${lvInfo.lv}</span>
                   </div>
                   <div class="flex items-center gap-1.5 shrink-0">
-                    ${st.todayVal > 0 ? `<button type="button" data-haction="free-dec" data-id="${hb.id}" class="w-7 h-7 rounded-md border border-[#141414]/35 bg-[#F4F5F0] text-xs font-bold text-[#666666] hover:text-[#141414] cursor-pointer" title="今日减 1（退回经验）">-</button>` : ''}
-                    <button type="button" data-haction="free-inc" data-id="${hb.id}" class="px-2.5 py-1 rounded-md border-[1.5px] border-[#141414] bg-[#141414] text-white text-xs font-mono-lcd font-bold cursor-pointer">+1</button>
-                    <button type="button" data-haction="del" data-id="${hb.id}" class="${delCls}" title="删除习惯">${delLabel}</button>
+                    ${st.todayVal > 0 ? `<button type="button" data-haction="free-dec" data-id="${hb.id}" class="w-7 h-7 rounded-md border border-[#141414]/30 bg-[#F4F5F0] text-xs font-bold text-[#666666] hover:text-[#141414] cursor-pointer" title="撤回一次">-</button>` : ''}
+                    <button type="button" data-haction="free-inc" data-id="${hb.id}" class="px-2.5 h-7 rounded-md border-[1.5px] border-[#141414] bg-[#141414] text-white text-xs font-mono-lcd font-bold cursor-pointer">+1</button>
+                    <button type="button" data-haction="del" data-id="${hb.id}" class="${delCls}" title="删除">${delLabel}</button>
                   </div>
                 </div>
-                <div class="flex items-center gap-1">${dayCells}</div>
+                <div class="flex items-center gap-2">
+                  <div class="flex-1 h-2 border border-[#141414] p-[1px] bg-[#F4F5F0]">
+                    <div class="h-full bg-[#141414] transition-all duration-300" style="width:${lvInfo.pct}%"></div>
+                  </div>
+                  <span class="text-[10px] font-mono-lcd font-bold text-[#141414] shrink-0">×${st.totalSum}</span>
+                </div>
               </div>
             `;
           }
