@@ -943,40 +943,35 @@
 
                 const osc1 = ctx.createOscillator();
                 const osc2 = ctx.createOscillator();
-                const lp = ctx.createBiquadFilter();
-                const formantEq = ctx.createBiquadFilter();
+                const filter = ctx.createBiquadFilter();
                 const gain = ctx.createGain();
                 const subGain = ctx.createGain();
 
+                // Restore original warm triangle + octave sine timbre, just louder & cleaner
                 osc1.type = cfg.wave;
-                osc2.type = 'square';
+                osc2.type = 'sine';
                 osc1.frequency.setValueAtTime(freq, now);
                 osc1.frequency.exponentialRampToValueAtTime(
-                  Math.max(120, freq * (mood === 'dizzy' ? (i % 2 === 0 ? 1.25 : 0.78) : 1.08)),
+                  Math.max(120, freq * (mood === 'dizzy' ? (i % 2 === 0 ? 1.25 : 0.78) : 1.07)),
                   now + dur
                 );
-                osc2.frequency.setValueAtTime(freq * 1.5, now);
+                osc2.frequency.setValueAtTime(freq * 2, now);
 
-                lp.type = 'lowpass';
-                lp.frequency.setValueAtTime(2400 + hash * 500, now);
-                lp.Q.setValueAtTime(1.4, now);
+                // Gentle wide bandpass centered closer to voice range so it stays soft & round (not metallic)
+                filter.type = 'bandpass';
+                filter.frequency.setValueAtTime(Math.min(1350, freq * 2.1 + hash * 260), now);
+                filter.Q.setValueAtTime(1.1, now);
 
-                formantEq.type = 'peaking';
-                formantEq.frequency.setValueAtTime(cfg.formant + hash * 380, now);
-                formantEq.Q.setValueAtTime(2.2, now);
-                formantEq.gain.setValueAtTime(7.5, now);
-
-                const vol = mood === 'dizzy' ? 0.16 : 0.22;
+                const vol = mood === 'dizzy' ? 0.18 : 0.28;
                 gain.gain.setValueAtTime(0.001, now);
-                gain.gain.linearRampToValueAtTime(vol, now + 0.009);
+                gain.gain.linearRampToValueAtTime(vol, now + 0.01);
                 gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
-                subGain.gain.setValueAtTime(0.22, now);
+                subGain.gain.setValueAtTime(0.32, now);
 
-                osc1.connect(lp);
+                osc1.connect(filter);
                 osc2.connect(subGain);
-                subGain.connect(lp);
-                lp.connect(formantEq);
-                formantEq.connect(gain);
+                subGain.connect(filter);
+                filter.connect(gain);
                 gain.connect(ctx.destination);
 
                 osc1.start(now);
